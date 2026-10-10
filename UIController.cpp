@@ -1,17 +1,24 @@
 #include "UIController.h"
-
-#include <thread>
+#include "UITurbo.h"
 
 void UIController::main_loop() {
 
     audioApi.register_announcer(&receiver);
 
-    // TODO: Actually hook up to a UI framework and run its main loop
-    audioApi.toggle_play_pause();
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    audioApi.change_mode("from UI");
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    do_ui_main(audioApi);
 
     audioApi.unregister_announcer(&receiver);
 
+}
+
+void AudioAnnouncementReceiver::on_song_change(std::string songInfo) {
+    shouldUpdateUI.store(true);
+}
+
+void AudioAnnouncementReceiver::on_mode_change(std::string modeInfo) {
+    shouldUpdateUI.store(true);
+}
+
+void AudioAnnouncementReceiver::on_play_state_change(std::string psInfo) {
+    shouldUpdateUI.store(true);
 }

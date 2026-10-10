@@ -3,8 +3,6 @@
 #include <algorithm>
 
 
-#include <iostream>
-
 void AudioControllerAPI::quit() {
     queue.push(AudioControllerCommand(QUIT));
 }
@@ -52,14 +50,14 @@ void AudioController::main_loop() {
         auto command = commandQueue.pop();
         switch (command.type) {
             case QUIT:
-                std::cout << "Audio Controller: Received quit request, now stopping.\n";
+                //std::cout << "Audio Controller: Received quit request, now stopping.\n";
                 return;
             case TOGGLE_PLAY_PAUSE:
-                std::cout << "Audio Controller: Received play/pause request, now toggling.\n";
+                //std::cout << "Audio Controller: Received play/pause request, now toggling.\n";
                 toggle_play_pause();
                 break;
             case CHANGE_MODE:
-                std::cout << "Audio Controller: Received mode request, now changing modes.\n";
+                //std::cout << "Audio Controller: Received mode request, now changing modes.\n";
                 set_mode(std::any_cast<std::string>(command.data));
                 break;
             case REGISTER_ANNOUNCER:
