@@ -1,0 +1,15 @@
+- Come up with a consistent scheme for communication across threads
+   - Requests from other threads
+   - Annoucements to other threads
+   - Implement this and document it
+
+- Expand DBUS code to actually implement the MPRIS audio scheme
+
+- Make an "uninitialized" mode, which can be used at startup if there is no database.
+  - Plus a "ready" signal that kicks things off once a database appears
+
+- Add a music scanner. At first can be hard-coded to look in a particular place
+
+- Add a simple song provider (shuffle whole collection only)
+
+- Add controls and displays to UI for visually showing playmode, current song, etc.

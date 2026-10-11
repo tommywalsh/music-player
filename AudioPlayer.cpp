@@ -1,17 +1,22 @@
 #include "AudioPlayer.h"
 #include <gst/gst.h>
 #include <mutex>
+#include <atomic>
 
 #include <iostream>
 
 struct GStreamerItems {
-    GMainLoop* loop = NULL;
-    GstElement* pipeline = NULL;
-    GstBus* bus = NULL;
+    GMainLoop* loop = nullptr;
+    GstElement* pipeline = nullptr;
+    GstBus* bus = nullptr;
     gulong finishCallbackId = 0;
 };
 
+std::atomic<bool> shouldProcessMessages{true};
+
 gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data) {
+    if (!shouldProcessMessages.load()) return false;
+
     AudioPlayer* player = static_cast<AudioPlayer*>(user_data);
     if (GST_MESSAGE_SRC(message) == GST_OBJECT(player->streamerData->pipeline)) {
         if (GST_MESSAGE_TYPE(message) == GST_MESSAGE_STATE_CHANGED) {
@@ -57,6 +62,9 @@ void AudioPlayer::main_loop() {
 
     // It's safe for us to access the shared pointer here without the mutex
     g_main_loop_run(streamerData->loop);
+    shouldProcessMessages.store(false);
+
+    g_signal_handler_disconnect(streamerData->pipeline, streamerData->finishCallbackId);
 
     GStreamerItems* sd = nullptr;
     {
@@ -67,7 +75,6 @@ void AudioPlayer::main_loop() {
     // Nobody else can see the data now, so we're free to delete it
     gst_object_unref (sd->bus);
     g_main_loop_unref(sd->loop);
-    g_signal_handler_disconnect(sd->pipeline, sd->finishCallbackId);
     gst_element_set_state(sd->pipeline, GST_STATE_NULL);
     gst_object_unref(sd->pipeline);
     delete sd;

@@ -12,6 +12,7 @@ int main() {
     UIController uiController(audioApi);
 
     IPCController ipcController(audioApi);
+    IPCControllerAPI& ipcApi = ipcController.get_api();
 
     std::thread audioThread {[&] {audioController.main_loop();}};
     std::thread uiThread {[&] {uiController.main_loop();}};
@@ -22,11 +23,10 @@ int main() {
 
     // When the UI thread ends, we tell the other threads to end...
     audioApi.quit();
-    // TODO: tell IPC to quit
+    ipcApi.request_quit();
 
     // ... and then wait for them to do so.
     ipcThread.join();
     audioThread.join();
-
 
 }
