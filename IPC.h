@@ -14,7 +14,7 @@ class IPCAudioAnnouncementReceiver : public AudioControllerAnnouncer {
     void on_mode_change(std::string modeInfo) {
   //      std::cout << "UI learned about mode change " << modeInfo << "\n";
     }
-    void on_play_state_change(std::string psInfo) {
+    void on_play_state_change(bool isPlaying) {
     //    std::cout << "UI learned about playstate change " << psInfo << "\n";
     }
 };

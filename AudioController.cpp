@@ -1,5 +1,7 @@
 #include "AudioController.h"
+#include "AudioPlayer.h"
 
+#include <thread>
 #include <algorithm>
 
 
@@ -9,6 +11,10 @@ void AudioControllerAPI::quit() {
 
 void AudioControllerAPI::toggle_play_pause() {
     queue.push(AudioControllerCommand(TOGGLE_PLAY_PAUSE));
+}
+
+void AudioControllerAPI::next_song() {
+    queue.push(AudioControllerCommand(NEXT_SONG));
 }
 
 void AudioControllerAPI::change_mode(std::string mode) {
@@ -33,11 +39,15 @@ void AudioControllerAPI::set_status(const AudioStatus& status) {
     pStatus.store(ptr, std::memory_order_release);
 }
 
+void AudioController::set_play_status(bool isPlaying) {
+    auto status = api.get_status();
+    status.isPlaying = isPlaying;
+    api.set_status(status);
 
-void AudioController::toggle_play_pause() {
-    auto newState = status.playState == "PLAY" ? "PAUSE" : "PLAY";
-    status.playState = newState;
-    announce_play_state();
+}
+
+void AudioController::next_song() {
+    // TODO
 }
 
 void AudioController::set_mode(std::string newMode) {
@@ -46,18 +56,32 @@ void AudioController::set_mode(std::string newMode) {
 }
 
 void AudioController::main_loop() {
+    AudioPlayer player(*this);
+    std::thread playerThread {[&]{player.main_loop();}};
+
     while (true) {
         auto command = commandQueue.pop();
         switch (command.type) {
             case QUIT:
-                //std::cout << "Audio Controller: Received quit request, now stopping.\n";
+                // TODO: interrupt player loop!
+                player.request_end_loop();
+                playerThread.join();
                 return;
             case TOGGLE_PLAY_PAUSE:
-                //std::cout << "Audio Controller: Received play/pause request, now toggling.\n";
-                toggle_play_pause();
+                // TODO: Listen for announcements, rather than setting the playstate ourselves!
+                if (status.isPlaying) {
+                    player.request_pause();
+                    status.isPlaying = false;
+                } else {
+                    player.request_play();
+                    status.isPlaying = true;
+                }
+                announce_play_state();
+                break;
+            case NEXT_SONG:
+                next_song();
                 break;
             case CHANGE_MODE:
-                //std::cout << "Audio Controller: Received mode request, now changing modes.\n";
                 set_mode(std::any_cast<std::string>(command.data));
                 break;
             case REGISTER_ANNOUNCER:
@@ -86,5 +110,5 @@ void AudioController::announce_mode() {
 }
 void AudioController::announce_play_state() {
     api.set_status(status);
-    std::for_each(announcers.begin(), announcers.end(), [&](auto a) {a->on_play_state_change(status.playState);});
+    std::for_each(announcers.begin(), announcers.end(), [&](auto a) {a->on_play_state_change(status.isPlaying);});
 }

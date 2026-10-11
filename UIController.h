@@ -7,7 +7,7 @@ class AudioAnnouncementReceiver : public AudioControllerAnnouncer {
   public:
     void on_song_change(std::string songInfo);
     void on_mode_change(std::string modeInfo);
-    void on_play_state_change(std::string psInfo);
+    void on_play_state_change(bool isPlaying);
 };
 
 class UIController {

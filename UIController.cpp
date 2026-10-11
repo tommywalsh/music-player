@@ -19,6 +19,6 @@ void AudioAnnouncementReceiver::on_mode_change(std::string modeInfo) {
     shouldUpdateUI.store(true);
 }
 
-void AudioAnnouncementReceiver::on_play_state_change(std::string psInfo) {
+void AudioAnnouncementReceiver::on_play_state_change(bool isPlaying) {
     shouldUpdateUI.store(true);
 }

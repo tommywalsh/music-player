@@ -13,6 +13,7 @@
 enum AudioControllerCommandType {
     QUIT,
     TOGGLE_PLAY_PAUSE,
+    NEXT_SONG,
     CHANGE_MODE, // (needs additional data: which mode?)
     REGISTER_ANNOUNCER,
     UNREGISTER_ANNOUNCER
@@ -34,7 +35,7 @@ struct AudioStatus {
     // TODO: fix these datatypes!
     std::string song;
     std::string mode;
-    std::string playState;
+    bool isPlaying;
 };
 
 
@@ -42,7 +43,7 @@ class AudioControllerAnnouncer {
   public:
     virtual void on_song_change(std::string songInfo) = 0;  // TODO: change from string
     virtual void on_mode_change(std::string modeInfo) = 0;
-    virtual void on_play_state_change(std::string playStateInfo) = 0;
+    virtual void on_play_state_change(bool isPlaying) = 0;
 };
 
 
@@ -57,6 +58,7 @@ class AudioControllerAPI {
         // API callable from other threads
         void quit(); // ends main loop
         void toggle_play_pause();
+        void next_song();
         void change_mode(std::string mode);
         AudioStatus get_status();
         void set_status(const AudioStatus& status);
@@ -76,12 +78,13 @@ class AudioController {
         void announce_mode();
         void announce_play_state();
 
-        void toggle_play_pause();
+        void next_song();
         void set_mode(std::string newMode);
     public:
         AudioController(): api(commandQueue) {}
         void main_loop();
         AudioControllerAPI& get_api();
+        void set_play_status(bool isPlaying);
 };
 
 

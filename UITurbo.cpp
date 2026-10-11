@@ -18,6 +18,13 @@
 #define Uses_TColorAttr
 #include <tvision/tv.h>
 
+const int cmPlayPause = 100;
+const int cmNextSong = 101;
+const int cmShuffle = 111;
+const int cmBand = 112;
+const int cmAlbum = 113;
+const int cmYear = 114;
+
 
 class StatusView : public TView {
     public:
@@ -43,7 +50,8 @@ void StatusView::draw() {
 }
 
 void StatusView::update(const AudioStatus& status) {
-    std::strncpy(modeStrBuffer, status.mode.c_str(), 39);
+    std::string modeStr = status.isPlaying ? "play" : "pause";
+    std::strncpy(modeStrBuffer, modeStr.c_str(), 39);
     drawView();
 }
 
@@ -98,6 +106,21 @@ void UIApplication::handleEvent( TEvent& event )
         {
         switch( event.message.command )
             {
+            case cmPlayPause:
+                api.toggle_play_pause();
+                break;
+
+            case cmNextSong:
+                api.next_song();
+                break;
+
+            case cmShuffle:
+            case cmBand:
+            case cmAlbum:
+            case cmYear:
+                api.change_mode(std::to_string(event.message.command));
+                break;
+
             default:
                 break;
             }
@@ -111,8 +134,16 @@ TMenuBar *UIApplication::initMenuBar( TRect r )
     r.b.y = r.a.y+1;
 
     return new TMenuBar( r,
-      *new TSubMenu( "~H~ello", kbAltH ) +
-        *new TMenuItem( "E~x~it", cmQuit, cmQuit, hcNoContext, "Alt-X" )
+      *new TSubMenu("~S~ystem", kbAltS) +
+        *new TMenuItem("E~x~it", cmQuit, cmQuit, hcNoContext, "Alt-X") +
+      *new TSubMenu("~P~layback", kbAltP) +
+        *new TMenuItem("~P~lay/Pause", cmPlayPause, cmPlayPause, hcNoContext, "") +
+        *new TMenuItem("~N~ext Song", cmNextSong, cmNextSong, hcNoContext, "") +
+      *new TSubMenu("~M~ode", kbAltP) +
+        *new TMenuItem("~S~huffle", cmShuffle, cmShuffle, hcNoContext, "") +
+        *new TMenuItem("~B~and", cmBand, cmBand, hcNoContext, "") +
+        *new TMenuItem("~A~lbum", cmAlbum, cmAlbum, hcNoContext, "") +
+        *new TMenuItem("~Y~ear", cmYear, cmYear, hcNoContext, "")
     );
 }
 
