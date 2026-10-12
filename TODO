@@ -1,7 +1,4 @@
-- Come up with a consistent scheme for communication across threads
-   - Requests from other threads
-   - Annoucements to other threads
-   - Implement this and document it
+- Allow quitting from DBUS
 
 - Expand DBUS code to actually implement the MPRIS audio scheme
 

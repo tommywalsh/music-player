@@ -1,0 +1,35 @@
+#pragma once
+
+#include "ipc.h"
+#include "utils/utils.h"
+
+/**
+ * This file gives IPC-specific implementation details. No code outside of the IPC directory should ever see this.
+ */
+
+class ApiImpl: public IPCController::API {
+    private:
+        std::shared_ptr<ConcurrentQueue> queue;
+
+    public:
+        ApiImpl(std::shared_ptr<ConcurrentQueue> queue): queue(queue) {}
+
+        void end_main_loop();
+
+        void on_song_change(std::string songInfo);
+        void on_mode_change(std::string modeInfo);
+        void on_play_state_change(bool isPlaying);
+};
+
+
+struct IPCController::Impl {
+    std::shared_ptr<AudioController::API> audioApi;
+    std::shared_ptr<ConcurrentQueue> queue;
+    void* dbusLoopData = nullptr;
+
+    Impl(std::shared_ptr<AudioController::API> audioApi);
+    void main_loop();
+
+    std::shared_ptr<ApiImpl> get_api();
+    void process_requests();
+};

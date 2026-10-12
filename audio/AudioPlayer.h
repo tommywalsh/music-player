@@ -1,10 +1,12 @@
 #pragma once
 
+#include "AudioController.h"
+
 #include <optional>
 #include <mutex>
+#include <memory>
 #include <gst/gst.h>
 
-#include "AudioController.h"
 
 struct GStreamerItems;
 
@@ -20,16 +22,21 @@ class AudioPlayer {
         std::mutex setupTeardownMutex;
         GStreamerItems* streamerData = nullptr;
 
-        AudioController& controller;
+        std::shared_ptr<AudioController::Impl> controller;
+
+        bool isPlaying;
 
         void change_pipeline_state(GstState newState);
 
         friend gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data);
     public:
-        AudioPlayer(AudioController& controller): controller(controller) {}
+        AudioPlayer(std::shared_ptr<AudioController::Impl> controller): controller(controller) {}
         void main_loop();
 
         void request_end_loop();
         void request_play();
         void request_pause();
+        void request_toggle_play_pause();
+
+        void react_to_play_state_change(bool isPlaying);
 };

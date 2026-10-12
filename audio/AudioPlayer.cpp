@@ -3,7 +3,25 @@
 #include <mutex>
 #include <atomic>
 
-#include <iostream>
+
+
+/**
+ * We use GStreamer to provide audio playback.
+ *
+ * GStreamer has lots of advanced multimedia capabilities, but our use is extremely simple.
+ * We just play a series of audio files. Sometimes we tell the player to pause, and sometimes to resume.
+ * And, that's about it.
+ *
+ * GStreamer is based upon GLib, which we're also using for DBUS interprocess communications. However, these two
+ * uses are kept entirely separate. DBUS has its own GLib main loop, and so does AudioPlayer. A big difference is that
+ * the DBUS code is one of our main threads. Our GStreamer use is controlled entirely by AudioController, and the rest
+ * of the codebase has no idea that GStreamer exists, or that there is a second GLib thread. This means that we have a
+ * simpler situation, and we don't have to worry so much about interthread data sharing.
+ *
+ * AudioController is in charge of creating a thread on which to call AudioPlayer::main_loop(). Later, AudioController
+ * will call "request_end_loop" on its own thread. At this point, AudioPlayer just tells GLib to cancel the main loop.
+ *
+ */
 
 struct GStreamerItems {
     GMainLoop* loop = nullptr;
@@ -14,6 +32,10 @@ struct GStreamerItems {
 
 std::atomic<bool> shouldProcessMessages{true};
 
+/*
+ * The GLib "bus" will deliver messages to us via this function. For messages that we care about, we'll catch them
+ * here, and either take action or just announce to others that something happened.
+ */
 gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data) {
     if (!shouldProcessMessages.load()) return false;
 
@@ -22,16 +44,18 @@ gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data) {
         if (GST_MESSAGE_TYPE(message) == GST_MESSAGE_STATE_CHANGED) {
             GstState oldState, newState, pendingState;
             gst_message_parse_state_changed (message, &oldState, &newState, &pendingState);
-            // TODO: Actually announce this
-            // player->announce_play_state_change(newState == GST_STATE_PLAYING);
-            // std::cout << GST_MESSAGE_TYPE(message) << ": " << GST_MESSAGE_TYPE_NAME(message) << "   (old, new, pending) = (" << oldState << "," << newState << "," << pendingState << ")\n";
+            bool isPlaying = (newState == GST_STATE_PLAYING);
+            player->react_to_play_state_change(isPlaying);
         }
     }
     return true;
 }
 
+/*
+ * When our GStreamer pipeline is about to finish a song, it will call this function to give us a chance to queue up
+ * the next song before playback stops.
+ */
 void on_about_to_finish(GstElement* pipeline, gpointer userdata) {
-    // The player is about to finish playing a song. This is our change to load the next song.
     g_object_set(pipeline, "uri", "file:///net/vault.local/storage/media/music/mcotp/Linda Lindas/2026 - Gotta Get Out/01 - Gotta Get Out.mp3", NULL);
 }
 
@@ -40,6 +64,11 @@ void AudioPlayer::main_loop() {
         auto sd = new GStreamerItems();
 
         gst_init(NULL, NULL);
+
+        /*
+         * The "playbin" pipeline is a simple media file player. In our case, it knows how to load an audio file,
+         * choose the correct playback codec, and send the result to the default audio device.
+         */
         sd->pipeline = gst_element_factory_make("playbin", "playbin");
         if (!sd->pipeline) {
             delete sd;
@@ -49,6 +78,7 @@ void AudioPlayer::main_loop() {
         g_object_set(sd->pipeline, "uri", "file:///net/vault.local/storage/media/music/mcotp/Linda Lindas/2026 - Gotta Get Out/08 - Break.mp3", NULL);
         g_object_set(sd->pipeline, "flags", 0x2, NULL);
         gst_element_set_state(sd->pipeline, GST_STATE_PLAYING);
+        isPlaying = true;
 
         sd->loop = g_main_loop_new(NULL, FALSE);
 
@@ -60,7 +90,10 @@ void AudioPlayer::main_loop() {
         streamerData = sd;
     }
 
-    // It's safe for us to access the shared pointer here without the mutex
+    /*
+     * It's safe for us to read from the shared pointer here without the mutex. We know that the only writes happen
+     * at setup/teardown time. We know for sure that we're not in the middle of setup/teardown.
+     */
     g_main_loop_run(streamerData->loop);
     shouldProcessMessages.store(false);
 
@@ -68,10 +101,12 @@ void AudioPlayer::main_loop() {
 
     GStreamerItems* sd = nullptr;
     {
+        // It's teardown time. Null out the shared pointer so that nobody else uses something we're about to delete.
         std::lock_guard teardownLock{setupTeardownMutex};
         sd = streamerData;
         streamerData = nullptr;
     }
+
     // Nobody else can see the data now, so we're free to delete it
     gst_object_unref (sd->bus);
     g_main_loop_unref(sd->loop);
@@ -80,9 +115,11 @@ void AudioPlayer::main_loop() {
     delete sd;
 }
 
+// This function will be called from outside of the AudioPlayer GLib thread
 void AudioPlayer::request_end_loop() {
     std::lock_guard lock{setupTeardownMutex};
     if (streamerData->loop) {
+        // This function is safe to call from outside the GLib thread
         g_main_loop_quit(streamerData->loop);
     }
 }
@@ -100,4 +137,18 @@ void AudioPlayer::request_pause() {
 
 void AudioPlayer::request_play() {
     change_pipeline_state(GST_STATE_PLAYING);
+}
+
+void AudioPlayer::request_toggle_play_pause() {
+    // The "isPlaying" member will be updated if/when the toggle request is accepted by the pipeline
+    if (isPlaying) {
+        change_pipeline_state(GST_STATE_PAUSED);
+    } else {
+        change_pipeline_state(GST_STATE_PLAYING);
+    }
+}
+
+void AudioPlayer::react_to_play_state_change(bool isPlaying) {
+    this->isPlaying = isPlaying;
+    controller->react_to_play_state_change(isPlaying);
 }
