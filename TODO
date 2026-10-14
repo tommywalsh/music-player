@@ -1,6 +1,6 @@
-- Add control buttons to UI
+- Fix bug where quick next song advances cause a permanent pause
 
-- Add in song metadata
+- Suppress messages when controller is pausing/playing when skipping tracks
 
 - Add a song database and scanner
 
@@ -12,3 +12,5 @@
 - Maybe add support for multiple collections?
 
 - Investigate adding dbus signals when reacting to announcements
+
+- Add playmode info to UI

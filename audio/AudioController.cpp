@@ -124,6 +124,13 @@ void AudioController::Impl::react_to_play_state_change(bool isPlaying) {
     std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_play_state_change(isPlaying);});
 }
 
+void AudioController::Impl::react_to_song_change(const SongInfo &songInfo) {
+    auto s = status->read();
+    s.songInfo = songInfo;
+    status->write(s);
+    std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_song_change(songInfo);});
+}
+
 std::shared_ptr<AudioController::API> AudioController::get_api() {
     return std::make_shared<AcApiImpl>(impl->queue, impl->status);
 }

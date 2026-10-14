@@ -20,7 +20,7 @@ class IPCController {
             public:
                 virtual void end_main_loop() = 0;
 
-                virtual void on_song_change(std::string songInfo) = 0;
+                virtual void on_song_change(const SongInfo& songInfo) = 0;
                 virtual void on_mode_change(std::string modeInfo) = 0;
                 virtual void on_play_state_change(bool isPlaying) = 0;
         };

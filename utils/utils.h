@@ -3,7 +3,7 @@
 #include <any>
 #include <experimental/propagate_const>
 #include <memory>
-#include <atomic>
+#include <mutex>
 #include <fstream>
 
 /**
@@ -38,20 +38,22 @@ class ConcurrentQueue {
 
 
 /**
- * A simple wrapper around a std::atomic, which slims down the API a bit to just what we need.
- * This does for our needs right now, but will likely need to be changed to a read-write mutex in future.
+ * A shared storage area with simple mutex-protected read/write operations
  */
-template<typename POD>
+template<typename StorageType>
 class SharedStorage {
     private:
-        std::atomic<POD> data;
+        std::mutex mutex;
+        StorageType data;
     public:
-        SharedStorage(POD initialValue): data(initialValue) {}
-        POD read() {
-            return data.load();
+        SharedStorage(StorageType initialValue): data(initialValue) {}
+        StorageType read() {
+            std::lock_guard lock{mutex};
+            return data;
         }
-        void write(const POD& newData) {
-            data.store(newData);
+        void write(const StorageType& newData) {
+            std::lock_guard lock{mutex};
+            data = newData;
         }
 };
 

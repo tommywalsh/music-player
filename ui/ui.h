@@ -13,7 +13,7 @@ class UIController {
     public:
         class API : public AudioListener {
             public:
-                void on_song_change(std::string songInfo);
+                void on_song_change(const SongInfo& songInfo);
                 void on_mode_change(std::string modeInfo);
                 void on_play_state_change(bool isPlaying);
         };

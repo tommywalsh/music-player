@@ -6,19 +6,22 @@
 #include <mutex>
 #include <vector>
 
-#define Uses_TKeys
 #define Uses_TApplication
-#define Uses_TEvent
-#define Uses_TRect
-#define Uses_TMenuBar
-#define Uses_TSubMenu
-#define Uses_TMenuItem
-#define Uses_TStatusLine
-#define Uses_TStatusItem
-#define Uses_TStatusDef
+#define Uses_TButton
+#define Uses_TColorAttr
 #define Uses_TDeskTop
 #define Uses_TDrawBuffer
-#define Uses_TColorAttr
+#define Uses_TEvent
+#define Uses_TKeys
+#define Uses_TLabel
+#define Uses_TMenuBar
+#define Uses_TMenuItem
+#define Uses_TRect
+#define Uses_TStatusDef
+#define Uses_TStatusItem
+#define Uses_TStatusLine
+#define Uses_TSubMenu
+#define Uses_TWindow
 #include <tvision/tv.h>
 
 const int cmPlayPause = 100;
@@ -66,55 +69,119 @@ std::vector<std::shared_ptr<MessageProcessor>> get_pending_updates() {
     return updates;
 }
 
-class StatusView : public TView {
+class PlayPauseButton : public TButton {
+        bool isPlaying;
+        constexpr static const char* playingString = "⏸";
+        constexpr static const char* pausedString = "▶";
+        static const char* displayString(bool isPlaying) { return isPlaying ? playingString : pausedString; }
     public:
-        StatusView(TRect& r);
-        void draw();
-        void updateIsPlaying(bool isPlaying) {
-            playing = isPlaying;
-            update();
+        // TODO: init this with real shared data
+        PlayPauseButton(const TRect& r, bool alreadyPlaying = false):
+            TButton(r, displayString(alreadyPlaying), cmPlayPause, bfNormal),
+            isPlaying(alreadyPlaying) {}
+
+        void updateMode(bool currentlyPlaying) {
+            isPlaying = currentlyPlaying;
+            title = displayString(isPlaying);
+            drawView();
         }
-    private:
-        bool playing;
-        char modeStrBuffer[40];
-        void update();
 };
 
 
-StatusView::StatusView(TRect& r) : TView(r) {
-    std::strcpy(modeStrBuffer, "");
-}
+class CenteredLabel : public TLabel {
+        std::string fullString;
+        void allocateDisplayText(bool shouldDestroy) {
+            auto e = getExtent();
+            std::size_t len = e.b.x - e.a.x + 1;
+            auto newText = new char[len];
 
-void StatusView::draw() {
-    TDrawBuffer buf;
-    TColorAttr c = getColor(2);
+            // Note: This temporary algorithm will be incorrect for non-ASCII characters
+            // We really want to count the number of RENDERED characters, not the number of bytes in the string
+            auto numDisplayChars = std::min(len, fullString.length());
+            auto paddingChars = (len - numDisplayChars) / 2;
+            char* writeLoc = newText;
+            for (int i = 0; i < paddingChars; ++i) {
+                *writeLoc = ' ';
+                ++writeLoc;
+            }
+            for (int i = 0; i < numDisplayChars; ++i) {
+                *writeLoc = fullString[i];
+                ++writeLoc;
+            }
+            *writeLoc = '\0';
+            auto oldText = text;
+            text = newText;
+            if (shouldDestroy) {
+                delete [] oldText;
+            }
+        }
+    public:
+        CenteredLabel(const TRect& r) : TLabel(r, "", nullptr) {
+            allocateDisplayText(false);
+        }
 
-    buf.moveChar(0, ' ', c, (short)size.x);
-    buf.moveStr(0, modeStrBuffer, c);
-    writeLine(0, 0, (short)size.x, 1, buf);
-}
+        ~CenteredLabel() {
+            delete [] text;
+        }
 
-void StatusView::update() {
-    std::string modeStr = playing ? "play" : "pause";
-    std::strncpy(modeStrBuffer, modeStr.c_str(), 39);
-    drawView();
-}
+        void setText(const std::string& newText) {
+            fullString = newText;
+            allocateDisplayText(true);
+            drawView();
+        }
+};
 
+class ControlWindow : public TWindow {
+    public:
+        PlayPauseButton* playPauseButton;
+        CenteredLabel* bandLabel;
+        CenteredLabel* songLabel;
+        CenteredLabel* albumLabel;
+
+        ControlWindow(const TRect& r) : TWindow(r, "Controls", 0), TWindowInit(&ControlWindow::initFrame) {
+            // TODO: Fix layout to look nicer
+
+            bandLabel = new CenteredLabel(TRect(r.a.x+4, r.a.y+4, r.b.x-4, r.a.y+5));
+            insert(bandLabel);
+            songLabel = new CenteredLabel(TRect(r.a.x+4, r.a.y+6, r.b.x-4, r.a.y+7));
+            insert(songLabel);
+            albumLabel = new CenteredLabel(TRect(r.a.x+16, r.a.y+8, r.b.x-4, r.a.y+9));
+            insert(albumLabel);
+
+            playPauseButton = new PlayPauseButton(TRect(15, 12, 25, 14));
+            insert(playPauseButton);
+            auto nextButton = new TButton(TRect(35, 12, 45, 14), "⏭", cmNextSong, bfNormal);
+            insert(nextButton);
+        }
+};
 
 
 class UIApplication : public TApplication
 {
     std::shared_ptr<AudioController::API> api;
-
+    ControlWindow* controlWindow;
 public:
 
     UIApplication(std::shared_ptr<AudioController::API> api);
 
     virtual void handleEvent( TEvent& event );
     virtual void idle();
-    static TMenuBar *initMenuBar( TRect );
-    static TStatusLine *initStatusLine( TRect );
-    StatusView* sv;
+    static TMenuBar* initMenuBar(TRect);
+    static TDeskTop* initDeskTop(TRect);
+    static TStatusLine* initStatusLine(TRect);
+
+    void updateIsPlaying(bool isPlaying) {
+        controlWindow->playPauseButton->updateMode(isPlaying);
+    }
+    void updateSong(const SongInfo& songInfo) {
+        controlWindow->bandLabel->setText(songInfo.bandName);
+        controlWindow->songLabel->setText(songInfo.name);
+        if (songInfo.albumInfo) {
+            controlWindow->albumLabel->setText(songInfo.albumInfo->albumName);
+        } else {
+            controlWindow->albumLabel->setText("<unknown>");
+        }
+    }
 };
 
 UIApplication::UIApplication(std::shared_ptr<AudioController::API> api) :
@@ -125,16 +192,11 @@ UIApplication::UIApplication(std::shared_ptr<AudioController::API> api) :
     api(api)
 {
     auto r = getExtent();
-    auto w = r.b.x - r.a.x;
-    r.a.x += (w - 40) /2;  // TODO: make safe for small windows
-    r.b.x = r.a.x + 20;
-    auto h = r.b.y - r.a.y;
-    r.a.y += h/2;
-    r.b.y = r.a.y + 1;
-    sv = new StatusView(r);
-    sv->growMode = gfGrowLoX | gfGrowHiX;
-    sv->updateIsPlaying(api->get_status().isPlaying);
-    insert(sv);
+    r.b.y -= 2;
+    controlWindow = new ControlWindow(r);
+
+    deskTop->insert(controlWindow);
+
 }
 
 /**
@@ -144,8 +206,8 @@ UIApplication::UIApplication(std::shared_ptr<AudioController::API> api) :
 void UIApplication::idle() {
     // Process whatever pending updates we have received from the rest of the app
     auto updates = get_pending_updates();
-    for (auto update: updates) {
-        update->process(this);
+    for (auto updateItem: updates) {
+        updateItem->process(this);
     }
 }
 
@@ -183,7 +245,7 @@ void UIApplication::handleEvent( TEvent& event )
 }
 
 
-TMenuBar *UIApplication::initMenuBar( TRect r )
+TMenuBar* UIApplication::initMenuBar(TRect r)
 {
 
     r.b.y = r.a.y+1;
@@ -202,7 +264,14 @@ TMenuBar *UIApplication::initMenuBar( TRect r )
     );
 }
 
-TStatusLine *UIApplication::initStatusLine( TRect r )
+TDeskTop* UIApplication::initDeskTop(TRect r) {
+    r.a.y++;
+    r.b.y--;
+    auto dt = new TDeskTop(r);
+    return dt;
+}
+
+TStatusLine* UIApplication::initStatusLine(TRect r)
 {
     r.a.y = r.b.y-1;
     TStatusItem* latestUpdateDisplay = new TStatusItem("<no updates yet>", 0, 0);
@@ -232,7 +301,7 @@ class PlayModeProcessor : public MessageProcessor {
     public:
         PlayModeProcessor(bool isPlaying): isPlaying(isPlaying) {}
         void process(UIApplication* app) {
-            app->sv->updateIsPlaying(isPlaying);
+            app->updateIsPlaying(isPlaying);
         }
 };
 
@@ -240,6 +309,22 @@ void update_play_mode(bool isPlaying) {
     std::lock_guard lock{updateMutex};
     pendingUpdates.push_back(std::make_shared<PlayModeProcessor>(isPlaying));
 }
+
+class NewSongProcessor : public MessageProcessor {
+        SongInfo songInfo;
+    public:
+        NewSongProcessor(const SongInfo& info): songInfo(info) {}
+        void process(UIApplication* app) {
+            app->updateSong(songInfo);
+        }
+};
+
+void update_current_song(const SongInfo& song) {
+    std::lock_guard lock{updateMutex};
+    pendingUpdates.push_back(std::make_shared<NewSongProcessor>(song));
+}
+
+
 
 class ExitProcessor : public MessageProcessor {
     public:

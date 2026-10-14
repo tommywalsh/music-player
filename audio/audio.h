@@ -2,19 +2,30 @@
 
 #include <experimental/propagate_const>
 #include <memory>
+#include <string>
+#include <optional>
 
+struct AlbumSongInfo {
+    std::string albumName;
+    int trackNumber;
+};
+
+struct SongInfo {
+    std::string name;
+    std::optional<AlbumSongInfo> albumInfo;
+    std::string bandName;
+    std::string uri;
+};
 
 struct AudioStatus {
-    // TODO: fix these datatypes!
-    //std::string song;
-    //std::string mode;
+    SongInfo songInfo;
     bool isPlaying = false;
 };
 
 
 class AudioListener {
   public:
-    virtual void on_song_change(std::string songInfo) = 0;  // TODO: change from string
+    virtual void on_song_change(const SongInfo& songInfo) = 0;
     virtual void on_mode_change(std::string modeInfo) = 0;
     virtual void on_play_state_change(bool isPlaying) = 0;
 };

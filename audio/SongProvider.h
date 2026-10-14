@@ -1,10 +1,11 @@
 #pragma once
 
+#include "audio.h"
 #include <memory>
 
 class SongProvider {
     public:
-        virtual std::string current_song() = 0;
+        virtual SongInfo current_song() = 0;
         virtual void advance() = 0;
 };
 

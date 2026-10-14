@@ -15,12 +15,14 @@ class DumbProvider: public SongProvider {
         };
         std::size_t index = 0;
     public:
-        std::string current_song();
+        SongInfo current_song();
         void advance();
 };
 
-std::string DumbProvider::current_song() {
-    return songURIs[index];
+SongInfo DumbProvider::current_song() {
+    SongInfo s;
+    s.uri = songURIs[index];
+    return s;
 }
 
 void DumbProvider::advance() {
@@ -33,7 +35,8 @@ void DumbProvider::advance() {
 struct FileItem {
     std::string name;
     std::filesystem::path path;
-    FileItem(const std::filesystem::path& bandRoot): path(bandRoot), name(bandRoot.filename().string()) {}
+    FileItem(const std::filesystem::path& path): path(path), name(path.filename().string()) {}
+    FileItem(const std::filesystem::path& path, const std::string& name): path(path), name(name) {}
 };
 
 
@@ -44,6 +47,7 @@ namespace {
 
 struct Song : public FileItem {
     Song(const std::filesystem::path& songPath): FileItem(songPath) {}
+    Song(const std::filesystem::path& songPath, std::string name): FileItem(songPath, name) {}
 
     std::string get_uri() {
         return path.string();
@@ -51,15 +55,16 @@ struct Song : public FileItem {
 };
 
 struct Album : public FileItem {
-    Album(const std::filesystem::path& albumRoot): FileItem(albumRoot) {}
+    std::optional<std::string> year; // should this be a year-specific datatype?
+    Album(const std::filesystem::path& albumRoot): FileItem(albumRoot), year(year) {}
+    Album(const std::filesystem::path& albumRoot, std::string name, std::string year): FileItem(albumRoot, name), year(year) {}
     std::vector<Song> get_songs() {
         std::vector<Song> songs;
         for (auto const& dir_entry : std::filesystem::directory_iterator{path}) {
             if (dir_entry.is_regular_file()) {
-                auto filename = dir_entry.path().filename().string();
+                auto filename = dir_entry.path().stem().string();
                 if (!filename.empty() && filename[0] != '[') {
-                    log() << "    Found song " << dir_entry.path().filename() << "\n";
-                    songs.push_back(Song(dir_entry.path()));
+                    songs.push_back(Song(dir_entry.path(), filename));
                 }
             }
         }
@@ -81,7 +86,15 @@ struct Band : public FileItem {
             if (dir_entry.is_directory()) {
                 auto filename = dir_entry.path().filename().string();
                 if (!filename.empty() && filename[0] != '[') {
-                    albums.push_back(Album(dir_entry.path()));
+                    auto dashIx = filename.find("-");
+                    if (dashIx != std::string::npos) {
+                        auto firstSpace = filename.find(" ");
+                        auto year = filename.substr(0, firstSpace);
+                        auto aName = filename.substr(dashIx + 1, std::string::npos);
+                        albums.push_back(Album(dir_entry.path(), aName, year));
+                    } else {
+                        albums.push_back(Album(dir_entry.path()));
+                    }
                     log() << "    Found album " << dir_entry.path().filename() << "\n";
                 }
             }
@@ -98,7 +111,6 @@ struct Band : public FileItem {
 
     Band(const std::filesystem::path& bandRoot): FileItem(bandRoot) {}
 
-    //std::vector<Song> get_loose_songs();
 };
 
 std::vector<Band> parse_mcotp(const std::filesystem::path& mcotpRoot) {
@@ -122,18 +134,28 @@ std::optional<Band> get_random_band(const std::vector<Band>& allBands) {
 }
 
 
-std::optional<Song> try_get_random_song(const std::vector<Band>& allBands) {
+std::optional<SongInfo> try_get_random_song(const std::vector<Band>& allBands) {
+    SongInfo s;
     auto maybeBand = get_random_band(allBands);
     if (maybeBand) {
+        s.bandName = maybeBand->name;
         auto maybeAlbum = maybeBand->get_random_album();
         if (maybeAlbum) {
-            return maybeAlbum->get_random_song();
+            AlbumSongInfo a;
+            a.albumName = maybeAlbum->name;
+            s.albumInfo = a;
+            auto maybeSong = maybeAlbum->get_random_song();
+            if (maybeSong) {
+                s.name = maybeSong->name;
+                s.uri = "file://" + maybeSong->path.string();
+                return s;
+            }
         }
     }
-    return std::optional<Song>();
+    return std::optional<SongInfo>();
 }
 
-Song get_random_song(const std::vector<Band>& allBands) {
+SongInfo get_random_song(const std::vector<Band>& allBands) {
     while(true) {
         auto maybeSong = try_get_random_song(allBands);
         if (maybeSong) {
@@ -144,10 +166,10 @@ Song get_random_song(const std::vector<Band>& allBands) {
 
 class DumbShuffleProvider: public SongProvider {
     const std::vector<Band> bands = parse_mcotp("/net/vault.local/storage/media/music/mcotp");
-    Song currentSong = get_random_song(bands);
+    SongInfo currentSong = get_random_song(bands);
     public:
-        virtual std::string current_song() {
-            return "file://" + currentSong.path.string();
+        virtual SongInfo current_song() {
+            return currentSong;
         }
         virtual void advance() {
             currentSong = get_random_song(bands);

@@ -16,5 +16,5 @@ struct AudioController::Impl {
 
     Impl();
     void react_to_play_state_change(bool isPlaying);
-
+    void react_to_song_change(const SongInfo& songInfo);
 };
