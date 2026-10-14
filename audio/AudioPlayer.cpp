@@ -40,12 +40,7 @@ gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data) {
 
     AudioPlayer* player = static_cast<AudioPlayer*>(user_data);
     if (GST_MESSAGE_SRC(message) == GST_OBJECT(player->streamerData->pipeline)) {
-        if (GST_MESSAGE_TYPE(message) == GST_MESSAGE_STATE_CHANGED) {
-            GstState oldState, newState, pendingState;
-            gst_message_parse_state_changed (message, &oldState, &newState, &pendingState);
-            bool isPlaying = (newState == GST_STATE_PLAYING);
-            player->react_to_play_state_change(isPlaying);
-        }
+        // We do not currently do anything that requires listening to bus messages from the pipeline
     }
     return true;
 }
@@ -140,10 +135,9 @@ void AudioPlayer::change_pipeline_state(GstState newState) {
 void AudioPlayer::request_next_song() {
     std::lock_guard lock{setupTeardownMutex};
     if (streamerData->pipeline) {
-        auto wasPlaying = isPlaying;
         gst_element_set_state(streamerData->pipeline, GST_STATE_READY);
         load_and_advance_song();
-        if (wasPlaying) {
+        if (isPlaying) {
             gst_element_set_state(streamerData->pipeline, GST_STATE_PLAYING);
         } else {
             gst_element_set_state(streamerData->pipeline, GST_STATE_PAUSED);
@@ -158,10 +152,7 @@ void AudioPlayer::request_toggle_play_pause() {
     } else {
         change_pipeline_state(GST_STATE_PLAYING);
     }
-}
-
-void AudioPlayer::react_to_play_state_change(bool isPlaying) {
-    this->isPlaying = isPlaying;
+    isPlaying = !isPlaying;
     controller->react_to_play_state_change(isPlaying);
 }
 

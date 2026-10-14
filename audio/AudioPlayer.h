@@ -42,7 +42,6 @@ class AudioPlayer {
         void request_next_song();
 
         // These methods may not be called directly by other threads, although they may be called
-        // via a "react" function.
-        void react_to_play_state_change(bool isPlaying);
+        // via a "request" function.
         void load_and_advance_song();
 };
