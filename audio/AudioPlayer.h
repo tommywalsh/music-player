@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AudioController.h"
+#include "SongProvider.h"
 
 #include <optional>
 #include <mutex>
@@ -24,6 +25,8 @@ class AudioPlayer {
 
         std::shared_ptr<AudioController::Impl> controller;
 
+        SongProvider provider; // TODO: Must allow replacement to various providers
+
         bool isPlaying;
 
         void change_pipeline_state(GstState newState);
@@ -33,10 +36,13 @@ class AudioPlayer {
         AudioPlayer(std::shared_ptr<AudioController::Impl> controller): controller(controller) {}
         void main_loop();
 
+        // The "request..." methods may be called from other threads, and have concurrency protection
         void request_end_loop();
-        void request_play();
-        void request_pause();
         void request_toggle_play_pause();
+        void request_next_song();
 
+        // These methods may not be called directly by other threads, although they may be called
+        // via a "react" function.
         void react_to_play_state_change(bool isPlaying);
+        void load_and_advance_song();
 };

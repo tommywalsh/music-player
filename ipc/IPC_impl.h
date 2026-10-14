@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ipc.h"
+#include "dbus.h"
 #include "utils/utils.h"
 
 /**
@@ -22,12 +23,12 @@ class ApiImpl: public IPCController::API {
 };
 
 
-struct IPCController::Impl {
+struct IPCControllerImpl {
     std::shared_ptr<AudioController::API> audioApi;
     std::shared_ptr<ConcurrentQueue> queue;
-    void* dbusLoopData = nullptr;
+    DBSession session;
 
-    Impl(std::shared_ptr<AudioController::API> audioApi);
+    IPCControllerImpl(std::shared_ptr<AudioController::API> audioApi);
     void main_loop();
 
     std::shared_ptr<ApiImpl> get_api();

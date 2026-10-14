@@ -38,6 +38,10 @@ class AcApiImpl : public AudioController::API {
             queue->push(GenericMessage(TOGGLE_PLAY_PAUSE));
         }
 
+        void next_song() {
+            queue->push(GenericMessage(NEXT_SONG));
+        }
+
         AudioStatus get_status() {
             return status->read();
         }
@@ -87,7 +91,7 @@ void AudioController::main_loop() {
                 player.request_toggle_play_pause();
             break;
             case NEXT_SONG:
-                //next_song();
+                player.request_next_song();
                 break;
             case CHANGE_MODE:
                 //set_mode(std::any_cast<std::string>(command.payload));

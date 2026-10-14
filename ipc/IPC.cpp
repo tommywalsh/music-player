@@ -24,34 +24,32 @@ void ApiImpl::on_play_state_change(bool isPlaying) {
 }
 
 
-IPCController::Impl::Impl(std::shared_ptr<AudioController::API> audioApi):
+IPCControllerImpl::IPCControllerImpl(std::shared_ptr<AudioController::API> audioApi):
     audioApi(audioApi),
-    queue(std::make_shared<ConcurrentQueue>())
+    queue(std::make_shared<ConcurrentQueue>()),
+    session(get_standard_dbus_config(this))
     {}
 
-
-    std::shared_ptr<ApiImpl> IPCController::Impl::get_api() {
+std::shared_ptr<ApiImpl> IPCControllerImpl::get_api() {
     return std::make_shared<ApiImpl>(queue);
 }
 
 
-void IPCController::Impl::main_loop() {
+void IPCControllerImpl::main_loop() {
     auto listener = get_api();
     audioApi->register_announcer(listener);
-    dbusLoopData = dbus_setup_loop(this);
-    dbus_run_main_loop(dbusLoopData);
-    dbus_cleanup_loop(dbusLoopData);
+    session.run();
     audioApi->unregister_announcer(listener);
 }
 
 
 // TODO: Does this belong here?
-void IPCController::Impl::process_requests() {
+void IPCControllerImpl::process_requests() {
     GenericMessage command{0};
     while(queue->try_pop(command)) {
         switch(command.type) {
             case IQUIT:
-                dbus_request_loop_end(dbusLoopData);
+                session.request_stop();
                 break;
         }
     }
@@ -68,7 +66,7 @@ std::shared_ptr<IPCController::API> IPCController::get_api() {
 }
 
 
-IPCController::IPCController(std::shared_ptr<AudioController::API> audioApi):  impl(std::make_unique<Impl>(audioApi)) {}
+IPCController::IPCController(std::shared_ptr<AudioController::API> audioApi):  impl(std::make_unique<IPCControllerImpl>(audioApi)) {}
 
 
 IPCController::~IPCController() = default;

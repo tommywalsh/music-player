@@ -1,6 +1,4 @@
-- Allow quitting from DBUS
-
-- Expand DBUS code to actually implement the MPRIS audio scheme
+- Make a temporary song provider (maybe choose a random directory/album/song repeatedly?)
 
 - Make an "uninitialized" mode, which can be used at startup if there is no database.
   - Plus a "ready" signal that kicks things off once a database appears
@@ -10,3 +8,5 @@
 - Add a simple song provider (shuffle whole collection only)
 
 - Add controls and displays to UI for visually showing playmode, current song, etc.
+
+- Investigate adding dbus signals when reacting to accouncements

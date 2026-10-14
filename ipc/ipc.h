@@ -7,15 +7,12 @@
 
 
 
+class IPCControllerImpl;
 class IPCController {
     private:
 
-    // TODO: seems wrong to make this public, but otherwise, how do the C functions see it?
-    public:
-        struct Impl;
-
     private:
-        std::experimental::propagate_const<std::unique_ptr<Impl>> impl;
+        std::experimental::propagate_const<std::unique_ptr<IPCControllerImpl>> impl;
 
     public:
         // API that may be safely called from other threads

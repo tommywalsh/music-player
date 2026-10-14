@@ -1,9 +1,8 @@
 #include "AudioPlayer.h"
+#include "SongProvider.h"
 #include <gst/gst.h>
 #include <mutex>
 #include <atomic>
-
-
 
 /**
  * We use GStreamer to provide audio playback.
@@ -56,7 +55,8 @@ gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data) {
  * the next song before playback stops.
  */
 void on_about_to_finish(GstElement* pipeline, gpointer userdata) {
-    g_object_set(pipeline, "uri", "file:///net/vault.local/storage/media/music/mcotp/Linda Lindas/2026 - Gotta Get Out/01 - Gotta Get Out.mp3", NULL);
+    auto player = static_cast<AudioPlayer*>(userdata);
+    player->load_and_advance_song();
 }
 
 void AudioPlayer::main_loop() {
@@ -75,10 +75,16 @@ void AudioPlayer::main_loop() {
             return;
         }
         sd->finishCallbackId = g_signal_connect(sd->pipeline, "about-to-finish", G_CALLBACK(on_about_to_finish), this);
-        g_object_set(sd->pipeline, "uri", "file:///net/vault.local/storage/media/music/mcotp/Linda Lindas/2026 - Gotta Get Out/08 - Break.mp3", NULL);
+
+
+        auto uri = provider.current_song();
+        provider.advance();
+        g_object_set(sd->pipeline, "uri", uri.c_str(), NULL);
+
+        //g_object_set(sd->pipeline, "uri", "file:///net/vault.local/storage/media/music/mcotp/Linda Lindas/2026 - Gotta Get Out/08 - Break.mp3", NULL);
         g_object_set(sd->pipeline, "flags", 0x2, NULL);
-        gst_element_set_state(sd->pipeline, GST_STATE_PLAYING);
-        isPlaying = true;
+        gst_element_set_state(sd->pipeline, GST_STATE_PAUSED);
+        isPlaying = false;
 
         sd->loop = g_main_loop_new(NULL, FALSE);
 
@@ -131,12 +137,18 @@ void AudioPlayer::change_pipeline_state(GstState newState) {
     }
 }
 
-void AudioPlayer::request_pause() {
-    change_pipeline_state(GST_STATE_PAUSED);
-}
-
-void AudioPlayer::request_play() {
-    change_pipeline_state(GST_STATE_PLAYING);
+void AudioPlayer::request_next_song() {
+    std::lock_guard lock{setupTeardownMutex};
+    if (streamerData->pipeline) {
+        auto wasPlaying = isPlaying;
+        gst_element_set_state(streamerData->pipeline, GST_STATE_READY);
+        load_and_advance_song();
+        if (wasPlaying) {
+            gst_element_set_state(streamerData->pipeline, GST_STATE_PLAYING);
+        } else {
+            gst_element_set_state(streamerData->pipeline, GST_STATE_PAUSED);
+        }
+    }
 }
 
 void AudioPlayer::request_toggle_play_pause() {
@@ -151,4 +163,10 @@ void AudioPlayer::request_toggle_play_pause() {
 void AudioPlayer::react_to_play_state_change(bool isPlaying) {
     this->isPlaying = isPlaying;
     controller->react_to_play_state_change(isPlaying);
+}
+
+void AudioPlayer::load_and_advance_song() {
+    auto uri = provider.current_song();
+    provider.advance();
+    g_object_set(streamerData->pipeline, "uri", uri.c_str(), NULL);
 }

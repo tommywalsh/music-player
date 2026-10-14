@@ -166,7 +166,7 @@ void UIApplication::handleEvent( TEvent& event )
                 break;
 
             case cmNextSong:
-                //api.next_song();
+                api->next_song();
                 break;
 
             case cmShuffle:
@@ -244,7 +244,7 @@ void update_play_mode(bool isPlaying) {
 class ExitProcessor : public MessageProcessor {
     public:
         void process(UIApplication* app) {
-            message(app, evBroadcast, cmQuit, app);
+            app->endModal(cmQuit);
         }
 };
 
