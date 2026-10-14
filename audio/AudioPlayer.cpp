@@ -77,8 +77,8 @@ void AudioPlayer::main_loop() {
         sd->finishCallbackId = g_signal_connect(sd->pipeline, "about-to-finish", G_CALLBACK(on_about_to_finish), this);
 
 
-        auto uri = provider.current_song();
-        provider.advance();
+        auto uri = provider->current_song();
+        provider->advance();
         g_object_set(sd->pipeline, "uri", uri.c_str(), NULL);
 
         //g_object_set(sd->pipeline, "uri", "file:///net/vault.local/storage/media/music/mcotp/Linda Lindas/2026 - Gotta Get Out/08 - Break.mp3", NULL);
@@ -166,7 +166,7 @@ void AudioPlayer::react_to_play_state_change(bool isPlaying) {
 }
 
 void AudioPlayer::load_and_advance_song() {
-    auto uri = provider.current_song();
-    provider.advance();
+    auto uri = provider->current_song();
+    provider->advance();
     g_object_set(streamerData->pipeline, "uri", uri.c_str(), NULL);
 }

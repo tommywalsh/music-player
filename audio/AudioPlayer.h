@@ -25,7 +25,7 @@ class AudioPlayer {
 
         std::shared_ptr<AudioController::Impl> controller;
 
-        SongProvider provider; // TODO: Must allow replacement to various providers
+        std::shared_ptr<SongProvider> provider; // TODO: Must allow replacement to various providers
 
         bool isPlaying;
 
@@ -33,7 +33,7 @@ class AudioPlayer {
 
         friend gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data);
     public:
-        AudioPlayer(std::shared_ptr<AudioController::Impl> controller): controller(controller) {}
+        AudioPlayer(std::shared_ptr<AudioController::Impl> controller): controller(controller), provider(lookup_song_provider(SHUFFLE)) {}
         void main_loop();
 
         // The "request..." methods may be called from other threads, and have concurrency protection

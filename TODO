@@ -1,12 +1,14 @@
-- Make a temporary song provider (maybe choose a random directory/album/song repeatedly?)
+- Add control buttons to UI
+
+- Add in song metadata
+
+- Add a song database and scanner
 
 - Make an "uninitialized" mode, which can be used at startup if there is no database.
   - Plus a "ready" signal that kicks things off once a database appears
 
 - Add a music scanner. At first can be hard-coded to look in a particular place
 
-- Add a simple song provider (shuffle whole collection only)
+- Maybe add support for multiple collections?
 
-- Add controls and displays to UI for visually showing playmode, current song, etc.
-
-- Investigate adding dbus signals when reacting to accouncements
+- Investigate adding dbus signals when reacting to announcements
