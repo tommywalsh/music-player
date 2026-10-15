@@ -5,6 +5,7 @@
 - Curses library
 - GStreamer
 - GIO
+- SQLite3
 
 ## Turbo Vision
 
@@ -53,3 +54,9 @@ depending on your audio setup and the types of audio files you want to play.
 GIO is used for "DBUS" interactions. GIO is generally shipped alongside GLib,
 which is already a requirement for GStreamer. So, there probably will not be a need
 to do any special installation step here.
+
+## SQLite3
+
+This is a simple, very-widely-used database. It's almost certaintly already installed on your system as an application.
+But, you might need to install a "development" package in order for this codebase to build.
+(e.g. `apt-get install libsqlite3-dev`)

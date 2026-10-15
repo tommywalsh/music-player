@@ -1,16 +1,19 @@
-- Fix bug where quick next song advances cause a permanent pause
-
-- Suppress messages when controller is pausing/playing when skipping tracks
-
-- Add a song database and scanner
+- Providers
+  - Provider that samples from database
+  - Full-featured shuffle provider
+  - Band-shuffle provider and a way to switch between them
+  - Album-sequential provider and a way to handle "expiring" providers
 
 - Make an "uninitialized" mode, which can be used at startup if there is no database.
   - Plus a "ready" signal that kicks things off once a database appears
-
-- Add a music scanner. At first can be hard-coded to look in a particular place
+  - Maybe even a progress meter?
 
 - Maybe add support for multiple collections?
 
 - Investigate adding dbus signals when reacting to announcements
 
 - Add playmode info to UI
+
+- Show song playback amount (as bar)
+- Allow reset to beginning of current song? current album?
+- Skip forward a little bit?

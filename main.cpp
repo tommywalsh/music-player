@@ -1,10 +1,11 @@
 #include "audio/audio.h"
+#include "database/database.h"
 #include "ui/ui.h"
 #include "ipc/ipc.h"
 #include "utils/utils.h"
 
 #include <thread>
-
+#include <cassert>
 int main() {
 
     // Our main thread objects
@@ -15,6 +16,16 @@ int main() {
 
     IPCController ipcController(audioApi);
     std::shared_ptr<IPCController::API> ipcApi = ipcController.get_api();
+
+    // Before we begin, we should check to see if our database needs to be initialized
+    // TODO: Maybe start UI thread with a "please wait for scan to complete" message?
+    // Maybe even with a progress meter
+    MusicCollection collection;
+    if(!collection.is_initialized()) {
+        log() << "Database is not initialized!\n";
+        collection.initialize();
+    }
+    assert(collection.is_initialized());
 
     // Start each of our main threads
     std::thread audioThread {[&] {audioController.main_loop();}};

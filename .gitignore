@@ -1,4 +1,5 @@
 build
 3p
-app
+app*
 runlog.txt
+mcotp.sqlite
