@@ -1,5 +1,5 @@
 #include "audio/audio.h"
-#include "database/database.h"
+#include "collection/collection.h"
 #include "ui/ui.h"
 #include "ipc/ipc.h"
 #include "utils/utils.h"
@@ -28,7 +28,7 @@ int main() {
     assert(collection.is_initialized());
 
     // Start each of our main threads
-    std::thread audioThread {[&] {audioController.main_loop();}};
+    std::thread audioThread {[&] {audioController.main_loop(collection);}};
     std::thread uiThread {[&] {uiController.main_loop();}};
     std::thread ipcThread {[&] {ipcController.main_loop();}};
 

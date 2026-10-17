@@ -1,4 +1,20 @@
+#pragma once
+
 #include <memory>
+#include <string>
+#include <optional>
+
+struct AlbumSongInfo {
+    std::string albumName;
+    int trackNumber;
+};
+
+struct SongInfo {
+    std::string name;
+    std::optional<AlbumSongInfo> albumInfo;
+    std::string bandName;
+    std::string uri;
+};
 
 class MusicDatabase;
 
@@ -7,6 +23,9 @@ class MusicCollection {
 
     public:
         MusicCollection();
+
+        // TODO: Maybe get random songS (plural) instead?
+        SongInfo get_random_song();
 
         /*
          * These two initialization-related methods are NOT thread-safe. They are meant to be run before any other

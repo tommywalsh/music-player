@@ -80,3 +80,29 @@ Announcements are handled like this:
   - An announcement simply involves looping over each registered listener, calling the appropriate method.
   - Listeners are always stored as shared pointers
   - Listener methods must always be safe to call (even if the listener thread is not running)
+
+
+# Other Notes
+
+## Text Strings
+
+We want all of our strings to support Unicode. When Unicode strings enter/leave our code (to a library, to disk,
+whatever), we want them stored as UTF8-encoded Unicode.
+
+There are multiple effective ways of doing this. This app kinda doesn't care about the details, but two of our
+libraries do: SQLite and TurboVision.
+
+Sadly, these two libraries disagree on how to do this:
+ - SQLite gives us text as `unsigned char*`
+ - TurboVision expects text as `std::string`, which is a wrapped `char*`.
+
+Either works, but they are not the same thing.  That's because C++ specifies that `char`, `signed char` and
+`unsigned char` are three different types. It's implementation-defined whether `char` will be signed or not.
+
+So, we are going to have to convert between the two schemes somewhere in between the SQLite boundary and the
+TurboVision boundary.
+
+SQLite has probably made the better choice here. However, TurboVision text is used/accessed/modified quite often,
+whereas we only pull in text from the database occasionally. Therefore, this app uses the TurboVision scheme
+(a `std::string`) everywhere. When we pull in SQLite-style text data from the database, we immediately convert it to
+TurboVision-style text.

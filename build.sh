@@ -1,7 +1,7 @@
 
 (cd build && g++ -g -c --std=c++20 -I .. -I ../3p/tvision/include/ `pkg-config --cflags gstreamer-1.0` ../*.cpp) || exit
 
-for d in audio database ipc ui utils
+for d in audio collection ipc ui utils
 do
  (cd build && g++ -g -c --std=c++20 -I .. -I ../3p/tvision/include/ -I ../"$d" `pkg-config --cflags gstreamer-1.0` ../"$d"/*.cpp) || exit
 done

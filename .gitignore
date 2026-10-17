@@ -2,4 +2,4 @@ build
 3p
 app*
 runlog.txt
-mcotp.sqlite
+*.sqlite

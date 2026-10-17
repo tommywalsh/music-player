@@ -1,21 +1,11 @@
 #pragma once
 
+#include "collection/collection.h"
+
 #include <experimental/propagate_const>
 #include <memory>
 #include <string>
 #include <optional>
-
-struct AlbumSongInfo {
-    std::string albumName;
-    int trackNumber;
-};
-
-struct SongInfo {
-    std::string name;
-    std::optional<AlbumSongInfo> albumInfo;
-    std::string bandName;
-    std::string uri;
-};
 
 struct AudioStatus {
     SongInfo songInfo;
@@ -58,10 +48,10 @@ class AudioController {
         // Object which can be used to access the threadsafe API. New object is created on each call.
         std::shared_ptr<API> get_api();
 
-        AudioController();/*: commandQueue(std::make_shared<ConcurrentQueue>())*//*, api(commandQueue)*/ //{}
+        AudioController();
         ~AudioController();
 
         // Must be called on its own thread
-        void main_loop();
+        void main_loop(MusicCollection& collection);
 
 };

@@ -91,12 +91,7 @@ void process_album_dir(WritableMusicDatabase* db, const std::filesystem::directo
     auto year = yearAndName.first;
     auto name = yearAndName.second;
 
-    int albumId = 0;
-    if (year) {
-        albumId = db->add_album(albumDir.path().string(), name, bandId, *year);
-    } else {
-        albumId = db->add_album(albumDir.path().string(), name, bandId);
-    }
+    auto albumId = db->add_album(albumDir.path().string(), name, bandId, year);
 
     for (auto const& dir_entry : std::filesystem::directory_iterator{albumDir.path()}) {
         if (is_song_file(dir_entry)) {

@@ -3,6 +3,7 @@
 #include "AudioPlayer.h"
 
 #include "utils/utils.h"
+#include "collection/collection.h"
 
 #include <memory>
 #include <thread>
@@ -69,8 +70,8 @@ class AcApiImpl : public AudioController::API {
 };
 
 
-void AudioController::main_loop() {
-    AudioPlayer player(impl);
+void AudioController::main_loop(MusicCollection& collection) {
+    AudioPlayer player(impl, collection);
 
     /*
      * Start up the AudioPlayer's main loop (which is a GLib loop)

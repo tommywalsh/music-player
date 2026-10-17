@@ -5,10 +5,26 @@
 #include <memory>
 #include <mutex>
 #include <fstream>
+#include <optional>
+#include <string>
 
-/**
- * This file provides a very simple queue useful for passing messages from thread to thread
- */
+
+struct SongData {
+    std::string uri;
+
+    std::string bandName;
+    std::string songName;
+
+    std::optional<std::string> albumName;
+    std::optional<std::string> albumTrackIndex;
+
+    std::optional<std::string> year;
+
+    SongData(const std::string uri, const std::string& band, const std::string& name, std::optional<std::string> album, std::optional<std::string> albumTrackIndex, std::optional<std::string> year):
+        uri(uri), bandName(band), songName(name), albumName(album), albumTrackIndex(albumTrackIndex), year(year)
+        {}
+};
+
 
 struct GenericMessage {
     int type;
@@ -19,6 +35,9 @@ struct GenericMessage {
     GenericMessage(int type, T payload): type(type), payload(payload) {}
 };
 
+/**
+ * A very simple queue useful for passing messages from thread to thread
+ */
 class ConcurrentQueue {
     private:
         struct Impl;

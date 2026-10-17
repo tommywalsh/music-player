@@ -1,8 +1,8 @@
 - Providers
-  - Provider that samples from database
-  - Full-featured shuffle provider
+  - Don't use static list of providers... generate a new one each time?
   - Band-shuffle provider and a way to switch between them
   - Album-sequential provider and a way to handle "expiring" providers
+
 
 - Make an "uninitialized" mode, which can be used at startup if there is no database.
   - Plus a "ready" signal that kicks things off once a database appears
