@@ -10,6 +10,7 @@
 #define Uses_TButton
 #define Uses_TColorAttr
 #define Uses_TDeskTop
+#define Uses_TDialog
 #define Uses_TDrawBuffer
 #define Uses_TEvent
 #define Uses_TKeys
@@ -87,70 +88,77 @@ class PlayPauseButton : public TButton {
         }
 };
 
-
-class CenteredLabel : public TLabel {
-        std::string fullString;
-        void allocateDisplayText(bool shouldDestroy) {
-            auto e = getExtent();
-            std::size_t len = e.b.x - e.a.x + 1;
-            auto newText = new char[len];
-
-            // Note: This temporary algorithm will be incorrect for non-ASCII characters
-            // We really want to count the number of RENDERED characters, not the number of bytes in the string
-            auto numDisplayChars = std::min(len, fullString.length());
-            auto paddingChars = (len - numDisplayChars) / 2;
-            char* writeLoc = newText;
-            for (int i = 0; i < paddingChars; ++i) {
-                *writeLoc = ' ';
-                ++writeLoc;
-            }
-            for (int i = 0; i < numDisplayChars; ++i) {
-                *writeLoc = fullString[i];
-                ++writeLoc;
-            }
-            *writeLoc = '\0';
-            auto oldText = text;
-            text = newText;
-            if (shouldDestroy) {
-                delete [] oldText;
-            }
-        }
+class TextIndicator : public TView {
+        std::string text;
     public:
-        CenteredLabel(const TRect& r) : TLabel(r, "", nullptr) {
-            allocateDisplayText(false);
+        TextIndicator(const TRect& bounds, std::string_view initialText) : TView(bounds), text(initialText) {
+            growMode = gfGrowHiX;
         }
 
-        ~CenteredLabel() {
-            delete [] text;
-        }
+        void draw() {
+
+            const int normalTextPaletteIndex = 0x01;
+            auto style = reverseAttribute(mapColor(normalTextPaletteIndex));
+
+            auto extent = getExtent();
+            auto widgetWidth = extent.b.x - extent.a.x;
+
+            /*
+             * When calculating how to center our text, we care about the number of display characters in the string,
+             * not the number of bytes. (These can be two different numbers, of course, because it's not 1981 anymore)
+             *  cstrlen returns the width of the displayed text, as we desire
+             */
+            auto stringWidth = cstrlen(text);
+
+            TDrawBuffer b;
+            if (stringWidth >= widgetWidth) {
+                // Our text takes up the full width
+                b.moveStr(0, text, style, stringWidth);
+            } else {
+                // We need to add padding
+                auto leftPadLength = (widgetWidth - stringWidth) / 2;
+                auto padding = std::string(leftPadLength, ' ');
+                b.moveStr(0, padding, style);
+                b.moveStr(leftPadLength, text, style);
+                auto rightPadLength = widgetWidth - stringWidth - leftPadLength;
+                padding = std::string(rightPadLength, ' ');
+                b.moveStr(leftPadLength + stringWidth, padding, style);
+            }
+
+            writeLine(0, 0, widgetWidth, 1, b);
+        };
 
         void setText(const std::string& newText) {
-            fullString = newText;
-            allocateDisplayText(true);
+            text = newText;
             drawView();
         }
 };
 
-class ControlWindow : public TWindow {
+class ControlWindow : public TDialog {
     public:
         PlayPauseButton* playPauseButton;
-        CenteredLabel* bandLabel;
-        CenteredLabel* songLabel;
-        CenteredLabel* albumLabel;
+        TextIndicator* bandLabel;
+        TextIndicator* songLabel;
+        TextIndicator* yearLabel;
+        TextIndicator* albumLabel;
 
-        ControlWindow(const TRect& r) : TWindow(r, "Controls", 0), TWindowInit(&ControlWindow::initFrame) {
+        ControlWindow(const TRect& r) : TDialog(r, "Controls"), TWindowInit(&ControlWindow::initFrame) {
             // TODO: Fix layout to look nicer
+            palette = dpBlueDialog;
 
-            bandLabel = new CenteredLabel(TRect(r.a.x+4, r.a.y+4, r.b.x-4, r.a.y+5));
+            bandLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+4, r.b.x-4, r.a.y+5), "band");
             insert(bandLabel);
-            songLabel = new CenteredLabel(TRect(r.a.x+4, r.a.y+6, r.b.x-4, r.a.y+7));
+            songLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+6, r.b.x-4, r.a.y+7), "song");
             insert(songLabel);
-            albumLabel = new CenteredLabel(TRect(r.a.x+16, r.a.y+8, r.b.x-4, r.a.y+9));
+
+            yearLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+8, r.a.x+12, r.a.y+9), "year");
+            insert(yearLabel);
+            albumLabel = new TextIndicator(TRect(r.a.x+16, r.a.y+8, r.b.x-4, r.a.y+9), "album");
             insert(albumLabel);
 
-            playPauseButton = new PlayPauseButton(TRect(15, 12, 25, 14));
+            playPauseButton = new PlayPauseButton(TRect(15, 12, 24, 14));
             insert(playPauseButton);
-            auto nextButton = new TButton(TRect(35, 12, 45, 14), "⏭", cmNextSong, bfNormal);
+            auto nextButton = new TButton(TRect(35, 12, 44, 14), "⏭", cmNextSong, bfNormal);
             insert(nextButton);
         }
 };
@@ -180,6 +188,9 @@ public:
             controlWindow->albumLabel->setText(songInfo.albumInfo->albumName);
         } else {
             controlWindow->albumLabel->setText("<unknown>");
+        }
+        if (songInfo.year) {
+            controlWindow->yearLabel->setText(*songInfo.year);
         }
     }
 };

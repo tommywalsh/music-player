@@ -12,6 +12,7 @@ struct AlbumSongInfo {
 struct SongInfo {
     std::string name;
     std::optional<AlbumSongInfo> albumInfo;
+    std::optional<std::string> year;
     std::string bandName;
     std::string uri;
 };

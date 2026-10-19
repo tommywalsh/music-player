@@ -67,6 +67,7 @@ SongInfo MusicCollection::get_random_song() {
     songInfo.name = dbSong.name;
     songInfo.uri = "file://" + dbSong.path;
     songInfo.bandName = dbBand.name;
+    songInfo.year = dbSong.year;
     if (dbSong.albumId) {
         auto dbAlbum = db->get_album(*dbSong.albumId);
         AlbumSongInfo albumInfo;
