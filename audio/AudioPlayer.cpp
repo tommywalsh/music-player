@@ -58,7 +58,7 @@ void AudioPlayer::main_loop() {
     {
         auto sd = new GStreamerItems();
 
-        gst_init(NULL, NULL);
+        gst_init(nullptr, nullptr);
 
         /*
          * The "playbin" pipeline is a simple media file player. In our case, it knows how to load an audio file,
@@ -73,14 +73,14 @@ void AudioPlayer::main_loop() {
 
         currentSong = provider->current_song();
         provider->advance(); // No need to check return value, since the default shuffle provider doesn't stop
-        g_object_set(sd->pipeline, "uri", currentSong.uri.c_str(), NULL);
+        g_object_set(sd->pipeline, "uri", currentSong.uri.c_str(), nullptr);
         controller->react_to_song_change(currentSong);
 
-        g_object_set(sd->pipeline, "flags", 0x2, NULL);
+        g_object_set(sd->pipeline, "flags", 0x2, nullptr);
         gst_element_set_state(sd->pipeline, GST_STATE_PAUSED);
         isPlaying = false;
 
-        sd->loop = g_main_loop_new(NULL, FALSE);
+        sd->loop = g_main_loop_new(nullptr, FALSE);
 
         sd->bus = gst_element_get_bus(sd->pipeline);
         gst_bus_add_watch(sd->bus, on_bus_message, this);
@@ -153,6 +153,10 @@ void AudioPlayer::request_mode_change(PlayMode mode) {
         auto albumId = currentSong.albumInfo->albumId;
         auto songId = currentSong.id;
         provider = providerRepository.get_album_provider(albumId, songId);
+    } else if (mode == YEAR && currentSong.year) {
+        auto yearStr = *currentSong.year;
+        auto year = std::stoi(yearStr);
+        provider = providerRepository.get_year_provider(year);
     } else {
         provider = providerRepository.get_shuffle_provider();
     }
@@ -178,6 +182,6 @@ void AudioPlayer::load_and_advance_song() {
         provider = providerRepository.get_shuffle_provider();
         controller->react_to_mode_change(FULL);
     }
-    g_object_set(streamerData->pipeline, "uri", currentSong.uri.c_str(), NULL);
+    g_object_set(streamerData->pipeline, "uri", currentSong.uri.c_str(), nullptr);
     controller->react_to_song_change(currentSong);
 }

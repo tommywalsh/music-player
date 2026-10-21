@@ -1,3 +1,6 @@
+- Ingest metadata while scanning
+- Year Providers
+
 - Providers
   - Enable minor mode switching (shuffle vs. sequential)
     - Only applies to band provider

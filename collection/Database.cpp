@@ -41,6 +41,7 @@ void MusicDatabase::initialize_statements() {
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song ORDER BY random()", -1, &getRandomSongStmt, nullptr);
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE bandId = ? ORDER BY random()", -1, &getRandomSongForBandStmt, nullptr);
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE albumId = ? ORDER BY random()", -1, &getRandomSongForAlbumStmt, nullptr);
+    sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE year = ? ORDER BY random()", -1, &getRandomSongForYear, nullptr);
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE albumId = ? ORDER BY trackIndex", -1, &getOrderedSongsForAlbumStmt, nullptr);
 }
 
@@ -60,6 +61,7 @@ MusicDatabase::~MusicDatabase() {
     sqlite3_finalize(getRandomSongStmt);
     sqlite3_finalize(getRandomSongForBandStmt);
     sqlite3_finalize(getRandomSongForAlbumStmt);
+    sqlite3_finalize(getRandomSongForYear);
     sqlite3_finalize(getOrderedSongsForAlbumStmt);
 }
 
@@ -215,6 +217,30 @@ DBSong MusicDatabase::get_random_song_for_album(int albumId) {
     }
     return songData;
 }
+
+DBSong MusicDatabase::get_random_song_for_year(int year) {
+    sqlite3_reset(getRandomSongForYear);
+    sqlite3_clear_bindings(getRandomSongForYear);
+
+    // TODO: Make years into ints or dates?
+    auto yearStr = std::to_string(year);
+    sqlite3_bind_text(getRandomSongForYear, 1, yearStr.c_str(), -1, nullptr);
+
+    auto result = sqlite3_step(getRandomSongForYear);
+
+    DBSong songData;
+    if (result == SQLITE_ROW) {
+        songData.id = sqlite3_column_int(getRandomSongForYear, 0);
+        songData.name = get_column_string(getRandomSongForYear, 1);
+        songData.path = get_column_string(getRandomSongForYear, 2);
+        songData.bandId = sqlite3_column_int(getRandomSongForYear, 3);
+        songData.albumId = get_optional_column_int(getRandomSongForYear, 4);
+        songData.trackIndex = get_optional_column_int(getRandomSongForYear, 5);
+        songData.year = get_optional_column_string(getRandomSongForYear, 6);
+    }
+    return songData;
+}
+
 
 std::vector<DBSong> MusicDatabase::get_ordered_songs_for_album(int albumId) {
     sqlite3_reset(getOrderedSongsForAlbumStmt);

@@ -221,14 +221,22 @@ public:
             case FULL:
                 controlWindow->bandLabel->setLocked(false);
                 controlWindow->albumLabel->setLocked(false);
+                controlWindow->yearLabel->setLocked(false);
                 break;
             case BAND:
                 controlWindow->bandLabel->setLocked(true);
                 controlWindow->albumLabel->setLocked(false);
+                controlWindow->yearLabel->setLocked(false);
                 break;
             case ALBUM:
                 controlWindow->bandLabel->setLocked(false);
                 controlWindow->albumLabel->setLocked(true);
+                controlWindow->yearLabel->setLocked(false);
+                break;
+            case YEAR:
+                controlWindow->bandLabel->setLocked(false);
+                controlWindow->albumLabel->setLocked(false);
+                controlWindow->yearLabel->setLocked(true);
                 break;
         }
     };
@@ -294,7 +302,7 @@ void UIApplication::handleEvent( TEvent& event )
                 break;
 
             case cmYear:
-                //api.change_mode(std::to_string(event.message.command));
+                api->switch_provider((currentMode == YEAR) ? FULL : YEAR);
                 break;
 
             default:

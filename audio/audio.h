@@ -11,6 +11,7 @@ enum PlayMode {
     FULL,
     BAND,
     ALBUM,
+    YEAR
 };
 
 struct AudioStatus {

@@ -67,6 +67,7 @@ class MusicDatabase : public Database {
         sqlite3_stmt* getRandomSongStmt;
         sqlite3_stmt* getRandomSongForBandStmt;
         sqlite3_stmt* getRandomSongForAlbumStmt;
+        sqlite3_stmt* getRandomSongForYear;
         sqlite3_stmt* getOrderedSongsForAlbumStmt;
         void initialize_statements();
     protected:
@@ -86,6 +87,8 @@ class MusicDatabase : public Database {
 
         DBSong get_random_song_for_album(int albumId);
         std::vector<DBSong> get_ordered_songs_for_album(int albumId);
+
+        DBSong get_random_song_for_year(int year);
 };
 
 class WritableMusicDatabase : public MusicDatabase {

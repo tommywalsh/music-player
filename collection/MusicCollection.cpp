@@ -97,6 +97,10 @@ SongInfo MusicCollection::get_random_song_for_album(int albumId) {
     return dbToInfo(db, db->get_random_song_for_album(albumId));
 }
 
+SongInfo MusicCollection::get_random_song_for_year(int year) {
+    return dbToInfo(db, db->get_random_song_for_year(year));
+}
+
 std::vector<SongInfo> MusicCollection::get_ordered_songs_for_album(int albumId) {
     std::vector<SongInfo> songs;
     for (auto s: db->get_ordered_songs_for_album(albumId)) {

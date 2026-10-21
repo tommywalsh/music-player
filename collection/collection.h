@@ -32,6 +32,7 @@ class MusicCollection {
         SongInfo get_random_song();
         SongInfo get_random_song_for_band(int bandId);
         SongInfo get_random_song_for_album(int albumId);
+        SongInfo get_random_song_for_year(int year);
         std::vector<SongInfo> get_ordered_songs_for_album(int albumId);
 
         /*

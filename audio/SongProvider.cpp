@@ -45,6 +45,27 @@ class BandProvider: public SongProvider {
         }
 };
 
+class YearProvider: public SongProvider {
+    MusicCollection& collection;
+    SongInfo currentSong;
+    int year;
+
+    public:
+        YearProvider(MusicCollection& collection, int year): collection(collection), year(year) {
+            currentSong = collection.get_random_song_for_year(year);
+        }
+
+        virtual SongInfo current_song() {
+            return currentSong;
+        }
+
+        virtual bool advance() {
+            currentSong = collection.get_random_song_for_year(year);
+            return true;
+        }
+};
+
+
 class AlbumProvider: public SongProvider {
     MusicCollection& collection;
     std::vector<SongInfo> albumSongs;
@@ -85,4 +106,8 @@ std::shared_ptr<SongProvider> ProviderRepository::get_band_provider(int bandId) 
 
 std::shared_ptr<SongProvider> ProviderRepository::get_album_provider(int albumId, int initialSongId) {
     return std::make_shared<AlbumProvider>(collection, albumId, initialSongId);
+}
+
+std::shared_ptr<SongProvider> ProviderRepository::get_year_provider(int year) {
+    return std::make_shared<YearProvider>(collection, year);
 }

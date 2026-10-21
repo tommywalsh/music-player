@@ -72,15 +72,15 @@ void on_bus_acquired(GDBusConnection* cx, const gchar* name, gpointer userdata) 
     auto busData = gateway->get_bus_data(name);
 
     auto introspection_xml = get_bus_xml(busData);
-    auto introspection_data = g_dbus_node_info_new_for_xml(introspection_xml.c_str(), NULL);
-    g_assert(introspection_data != NULL);
+    auto introspection_data = g_dbus_node_info_new_for_xml(introspection_xml.c_str(), nullptr);
+    g_assert(introspection_data != nullptr);
 
     GDBusInterfaceVTable vt = {handle_method_call, handle_property_read, handle_property_write};
     GDBusInterfaceInfo** iface = introspection_data->interfaces;
     while (*iface) {
         GError* error = nullptr;
         auto registration_id = g_dbus_connection_register_object(cx, busData.object.path.c_str(),
-                            *iface, &vt, userdata, NULL, &error);
+                            *iface, &vt, userdata, nullptr, &error);
         if (error) {
             log() << error->message << "\n";
         }
