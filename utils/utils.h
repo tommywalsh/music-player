@@ -31,8 +31,7 @@ struct GenericMessage {
     std::any payload;
     GenericMessage(int type): type(type) {}
 
-    template<typename T>
-    GenericMessage(int type, T payload): type(type), payload(payload) {}
+    GenericMessage(int type, std::any payload): type(type), payload(payload) {}
 };
 
 /**

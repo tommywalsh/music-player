@@ -16,8 +16,8 @@ void ApiImpl::end_main_loop() {
 void ApiImpl::on_song_change(const SongInfo& songInfo) {
     log() << "Got song change: " << songInfo.name << "\n";
 }
-void ApiImpl::on_mode_change(std::string modeInfo) {
-    log() << "Got mode change: " << modeInfo << "\n";
+void ApiImpl::on_mode_change(PlayMode mode) {
+    log() << "Got mode change: " << mode << "\n";
 }
 void ApiImpl::on_play_state_change(bool isPlaying) {
     log() << "Got play state change: " << isPlaying << "\n";

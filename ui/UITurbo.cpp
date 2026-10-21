@@ -90,15 +90,25 @@ class PlayPauseButton : public TButton {
 
 class TextIndicator : public TView {
         std::string text;
+        bool isLocked = false;
     public:
         TextIndicator(const TRect& bounds, std::string_view initialText) : TView(bounds), text(initialText) {
             growMode = gfGrowHiX;
         }
 
+        void setLocked(bool locked) {
+            if (locked != isLocked) {
+                isLocked = locked;
+                drawView();
+            }
+        }
+
         void draw() {
 
             const int normalTextPaletteIndex = 0x01;
-            auto style = reverseAttribute(mapColor(normalTextPaletteIndex));
+            const int lockedTextPaletteIndex = 0x03;
+            auto colorIndex = isLocked ? lockedTextPaletteIndex : normalTextPaletteIndex;
+            auto style = reverseAttribute(mapColor(colorIndex));
 
             auto extent = getExtent();
             auto widgetWidth = extent.b.x - extent.a.x;
@@ -137,23 +147,33 @@ class TextIndicator : public TView {
 class ControlWindow : public TDialog {
     public:
         PlayPauseButton* playPauseButton;
+
+        TButton* bandButton;
         TextIndicator* bandLabel;
-        TextIndicator* songLabel;
+
         TextIndicator* yearLabel;
+        TextIndicator* songLabel;
+
+        TButton* albumButton;
         TextIndicator* albumLabel;
 
         ControlWindow(const TRect& r) : TDialog(r, "Controls"), TWindowInit(&ControlWindow::initFrame) {
             // TODO: Fix layout to look nicer
             palette = dpBlueDialog;
 
-            bandLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+4, r.b.x-4, r.a.y+5), "band");
+            bandButton = new TButton(TRect(r.a.x+3, r.a.y+4, r.a.x+11, r.a.y+6), "🔒", cmBand, bfNormal);
+            insert(bandButton);
+            bandLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+4, r.b.x-4, r.a.y+5), "band");
             insert(bandLabel);
-            songLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+6, r.b.x-4, r.a.y+7), "song");
+
+            yearLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+6, r.a.x+10, r.a.y+7), "year");
+            insert(yearLabel);
+            songLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+6, r.b.x-4, r.a.y+7), "song");
             insert(songLabel);
 
-            yearLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+8, r.a.x+12, r.a.y+9), "year");
-            insert(yearLabel);
-            albumLabel = new TextIndicator(TRect(r.a.x+16, r.a.y+8, r.b.x-4, r.a.y+9), "album");
+            albumButton = new TButton(TRect(r.a.x+3, r.a.y+8, r.a.x+11, r.a.y+10), "🔒", cmAlbum, bfNormal);
+            insert(albumButton);
+            albumLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+8, r.b.x-4, r.a.y+9), "album");
             insert(albumLabel);
 
             playPauseButton = new PlayPauseButton(TRect(15, 12, 24, 14));
@@ -168,6 +188,8 @@ class UIApplication : public TApplication
 {
     std::shared_ptr<AudioController::API> api;
     ControlWindow* controlWindow;
+    PlayMode currentMode = FULL;
+
 public:
 
     UIApplication(std::shared_ptr<AudioController::API> api);
@@ -193,6 +215,23 @@ public:
             controlWindow->yearLabel->setText(*songInfo.year);
         }
     }
+    void updateMode(PlayMode mode) {
+        currentMode = mode;
+        switch (mode) {
+            case FULL:
+                controlWindow->bandLabel->setLocked(false);
+                controlWindow->albumLabel->setLocked(false);
+                break;
+            case BAND:
+                controlWindow->bandLabel->setLocked(true);
+                controlWindow->albumLabel->setLocked(false);
+                break;
+            case ALBUM:
+                controlWindow->bandLabel->setLocked(false);
+                controlWindow->albumLabel->setLocked(true);
+                break;
+        }
+    };
 };
 
 UIApplication::UIApplication(std::shared_ptr<AudioController::API> api) :
@@ -242,9 +281,18 @@ void UIApplication::handleEvent( TEvent& event )
                 api->next_song();
                 break;
 
-            case cmShuffle:
             case cmBand:
+                api->switch_provider((currentMode == BAND) ? FULL : BAND);
+                break;
+
             case cmAlbum:
+                api->switch_provider((currentMode == ALBUM) ? FULL : ALBUM);
+                break;
+
+            case cmShuffle:
+                api->switch_provider(FULL);
+                break;
+
             case cmYear:
                 //api.change_mode(std::to_string(event.message.command));
                 break;
@@ -307,18 +355,18 @@ void do_ui_main(std::shared_ptr<AudioController::API> api) {
 }
 
 
-class PlayModeProcessor : public MessageProcessor {
+class PlayStateProcessor : public MessageProcessor {
         bool isPlaying;
     public:
-        PlayModeProcessor(bool isPlaying): isPlaying(isPlaying) {}
+        PlayStateProcessor(bool isPlaying): isPlaying(isPlaying) {}
         void process(UIApplication* app) {
             app->updateIsPlaying(isPlaying);
         }
 };
 
-void update_play_mode(bool isPlaying) {
+void update_play_state(bool isPlaying) {
     std::lock_guard lock{updateMutex};
-    pendingUpdates.push_back(std::make_shared<PlayModeProcessor>(isPlaying));
+    pendingUpdates.push_back(std::make_shared<PlayStateProcessor>(isPlaying));
 }
 
 class NewSongProcessor : public MessageProcessor {
@@ -335,6 +383,19 @@ void update_current_song(const SongInfo& song) {
     pendingUpdates.push_back(std::make_shared<NewSongProcessor>(song));
 }
 
+class ModeProcessor : public MessageProcessor {
+        PlayMode mode;
+    public:
+        ModeProcessor(PlayMode mode) : mode(mode) {}
+        void process(UIApplication* app) {
+            app->updateMode(mode);
+        }
+};
+
+void update_mode(PlayMode mode) {
+    std::lock_guard lock{updateMutex};
+    pendingUpdates.push_back(std::make_shared<ModeProcessor>(mode));
+}
 
 
 class ExitProcessor : public MessageProcessor {

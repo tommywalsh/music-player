@@ -35,9 +35,12 @@ class AudioPlayer {
         void change_pipeline_state(GstState newState);
 
         friend gboolean on_bus_message(GstBus* bus, GstMessage* message, gpointer user_data);
+
+        SongInfo currentSong;
+
     public:
         AudioPlayer(std::shared_ptr<AudioController::Impl> controller, MusicCollection& collection): controller(controller), providerRepository(collection) {
-            provider = providerRepository.get_provider(SHUFFLE);
+            provider = providerRepository.get_shuffle_provider();
         }
 
         void main_loop();
@@ -46,6 +49,7 @@ class AudioPlayer {
         void request_end_loop();
         void request_toggle_play_pause();
         void request_next_song();
+        void request_mode_change(PlayMode mode);
 
         // These methods may not be called directly by other threads, although they may be called
         // via a "request" function.

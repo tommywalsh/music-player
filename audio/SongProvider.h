@@ -9,20 +9,17 @@
 class SongProvider {
     public:
         virtual SongInfo current_song() = 0;
-        virtual void advance() = 0;
+        virtual bool advance() = 0;
 };
 
-enum SongProviderType {
-    DUMB,
-    SHUFFLE
-};
 
 class ProviderRepository {
     private:
-        std::map<SongProviderType, std::shared_ptr<SongProvider>> typeToProvider;
+        MusicCollection& collection;
     public:
-        ProviderRepository(MusicCollection& collection);
-        std::shared_ptr<SongProvider> get_provider(SongProviderType type);
-};
+        ProviderRepository(MusicCollection& collection) : collection(collection) {};
 
-std::shared_ptr<SongProvider> lookup_song_provider(SongProviderType type);
+        std::shared_ptr<SongProvider> get_shuffle_provider();
+        std::shared_ptr<SongProvider> get_band_provider(int bandId);
+        std::shared_ptr<SongProvider> get_album_provider(int albumId, int initialSongId);
+};

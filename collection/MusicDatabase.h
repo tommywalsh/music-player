@@ -4,6 +4,7 @@
 
 #include <string>
 #include <optional>
+#include <vector>
 class sqlite3;
 
 class Database {
@@ -66,6 +67,7 @@ class MusicDatabase : public Database {
         sqlite3_stmt* getRandomSongStmt;
         sqlite3_stmt* getRandomSongForBandStmt;
         sqlite3_stmt* getRandomSongForAlbumStmt;
+        sqlite3_stmt* getOrderedSongsForAlbumStmt;
         void initialize_statements();
     protected:
         MusicDatabase(bool allowWriting);
@@ -81,7 +83,9 @@ class MusicDatabase : public Database {
 
         DBSong get_random_song_from_entire_database();
         DBSong get_random_song_for_band(int bandId);
+
         DBSong get_random_song_for_album(int albumId);
+        std::vector<DBSong> get_ordered_songs_for_album(int albumId);
 };
 
 class WritableMusicDatabase : public MusicDatabase {

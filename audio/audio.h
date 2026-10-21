@@ -7,16 +7,23 @@
 #include <string>
 #include <optional>
 
+enum PlayMode {
+    FULL,
+    BAND,
+    ALBUM,
+};
+
 struct AudioStatus {
     SongInfo songInfo;
     bool isPlaying = false;
+    PlayMode playMode;
 };
 
 
 class AudioListener {
   public:
     virtual void on_song_change(const SongInfo& songInfo) = 0;
-    virtual void on_mode_change(std::string modeInfo) = 0;
+    virtual void on_mode_change(PlayMode mode) = 0;
     virtual void on_play_state_change(bool isPlaying) = 0;
 };
 
@@ -30,10 +37,11 @@ class AudioController {
         std::shared_ptr<Impl> impl;
 
     public:
-
         // API that may be safely called from other threads
         class API {
             public:
+                virtual void switch_provider(PlayMode) = 0;
+
                 virtual void end_main_loop() = 0;
                 virtual void toggle_play_pause() = 0;
                 virtual void next_song() = 0;

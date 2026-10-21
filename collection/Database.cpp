@@ -41,6 +41,7 @@ void MusicDatabase::initialize_statements() {
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song ORDER BY random()", -1, &getRandomSongStmt, nullptr);
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE bandId = ? ORDER BY random()", -1, &getRandomSongForBandStmt, nullptr);
     sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE albumId = ? ORDER BY random()", -1, &getRandomSongForAlbumStmt, nullptr);
+    sqlite3_prepare_v2(cx, "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song WHERE albumId = ? ORDER BY trackIndex", -1, &getOrderedSongsForAlbumStmt, nullptr);
 }
 
 MusicDatabase::MusicDatabase(bool allowWriting): Database(DB_FILENAME, allowWriting) {
@@ -58,6 +59,8 @@ MusicDatabase::~MusicDatabase() {
     sqlite3_finalize(getRandomAlbumStmt);
     sqlite3_finalize(getRandomSongStmt);
     sqlite3_finalize(getRandomSongForBandStmt);
+    sqlite3_finalize(getRandomSongForAlbumStmt);
+    sqlite3_finalize(getOrderedSongsForAlbumStmt);
 }
 
 std::optional<std::string> get_optional_column_string(sqlite3_stmt* stmt, int col) {
@@ -97,6 +100,7 @@ std::string get_column_string(sqlite3_stmt* stmt, int col) {
 
 DBBand MusicDatabase::get_band(int bandId) {
     sqlite3_reset(getBandStmt);
+    sqlite3_clear_bindings(getBandStmt);
     sqlite3_bind_int(getBandStmt, 1, bandId);
 
     auto result = sqlite3_step(getBandStmt);
@@ -124,6 +128,7 @@ DBBand MusicDatabase::get_random_band() {
 
 DBAlbum MusicDatabase::get_album(int albumId) {
     sqlite3_reset(getAlbumStmt);
+    sqlite3_clear_bindings(getAlbumStmt);
     sqlite3_bind_int(getAlbumStmt, 1, albumId);
 
     auto result = sqlite3_step(getAlbumStmt);
@@ -173,6 +178,7 @@ DBSong MusicDatabase::get_random_song_from_entire_database() {
 
 DBSong MusicDatabase::get_random_song_for_band(int bandId) {
     sqlite3_reset(getRandomSongForBandStmt);
+    sqlite3_clear_bindings(getRandomSongForBandStmt);
     sqlite3_bind_int(getRandomSongForBandStmt, 1, bandId);
 
     auto result = sqlite3_step(getRandomSongForBandStmt);
@@ -192,6 +198,7 @@ DBSong MusicDatabase::get_random_song_for_band(int bandId) {
 
 DBSong MusicDatabase::get_random_song_for_album(int albumId) {
     sqlite3_reset(getRandomSongForAlbumStmt);
+    sqlite3_clear_bindings(getRandomSongForAlbumStmt);
     sqlite3_bind_int(getRandomSongForAlbumStmt, 1, albumId);
 
     auto result = sqlite3_step(getRandomSongForAlbumStmt);
@@ -209,11 +216,35 @@ DBSong MusicDatabase::get_random_song_for_album(int albumId) {
     return songData;
 }
 
+std::vector<DBSong> MusicDatabase::get_ordered_songs_for_album(int albumId) {
+    sqlite3_reset(getOrderedSongsForAlbumStmt);
+    sqlite3_clear_bindings(getOrderedSongsForAlbumStmt);
+    sqlite3_bind_int(getOrderedSongsForAlbumStmt, 1, albumId);
+
+    auto result = sqlite3_step(getOrderedSongsForAlbumStmt);
+
+    std::vector<DBSong> songs;
+    DBSong songData;
+    while (result == SQLITE_ROW) {
+        songData.id = sqlite3_column_int(getOrderedSongsForAlbumStmt, 0);
+        songData.name = get_column_string(getOrderedSongsForAlbumStmt, 1);
+        songData.path = get_column_string(getOrderedSongsForAlbumStmt, 2);
+        songData.bandId = sqlite3_column_int(getOrderedSongsForAlbumStmt, 3);
+        songData.albumId = get_optional_column_int(getOrderedSongsForAlbumStmt, 4);
+        songData.trackIndex = get_optional_column_int(getOrderedSongsForAlbumStmt, 5);
+        songData.year = get_optional_column_string(getOrderedSongsForAlbumStmt, 6);
+        result = sqlite3_step(getOrderedSongsForAlbumStmt);
+        songs.push_back(songData);
+    }
+    return songs;
+}
+
 WritableMusicDatabase::WritableMusicDatabase() : MusicDatabase(true) {}
 
 WritableMusicDatabase::~WritableMusicDatabase() {
     sqlite3_finalize(createBandStmt);
     sqlite3_finalize(createAlbumStmt);
+    sqlite3_finalize(createSongStmt);
 }
 
 int WritableMusicDatabase::add_album(const std::string &path, const std::string &name, int bandId, std::optional<std::string> year) {

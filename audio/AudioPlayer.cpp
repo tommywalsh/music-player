@@ -71,11 +71,10 @@ void AudioPlayer::main_loop() {
         }
         sd->finishCallbackId = g_signal_connect(sd->pipeline, "about-to-finish", G_CALLBACK(on_about_to_finish), this);
 
-
-        auto song = provider->current_song();
-        provider->advance();
-        g_object_set(sd->pipeline, "uri", song.uri.c_str(), NULL);
-        controller->react_to_song_change(song);
+        currentSong = provider->current_song();
+        provider->advance(); // No need to check return value, since the default shuffle provider doesn't stop
+        g_object_set(sd->pipeline, "uri", currentSong.uri.c_str(), NULL);
+        controller->react_to_song_change(currentSong);
 
         g_object_set(sd->pipeline, "flags", 0x2, NULL);
         gst_element_set_state(sd->pipeline, GST_STATE_PAUSED);
@@ -145,6 +144,21 @@ void AudioPlayer::request_next_song() {
     }
 }
 
+void AudioPlayer::request_mode_change(PlayMode mode) {
+    std::lock_guard lock{setupTeardownMutex};
+    if (mode == BAND) {
+        auto bandId = currentSong.bandId;
+        provider = providerRepository.get_band_provider(bandId);
+    } else if (mode == ALBUM && currentSong.albumInfo) {
+        auto albumId = currentSong.albumInfo->albumId;
+        auto songId = currentSong.id;
+        provider = providerRepository.get_album_provider(albumId, songId);
+    } else {
+        provider = providerRepository.get_shuffle_provider();
+    }
+    controller->react_to_mode_change(mode);
+}
+
 void AudioPlayer::request_toggle_play_pause() {
     // The "isPlaying" member will be updated if/when the toggle request is accepted by the pipeline
     if (isPlaying) {
@@ -157,8 +171,13 @@ void AudioPlayer::request_toggle_play_pause() {
 }
 
 void AudioPlayer::load_and_advance_song() {
-    auto songInfo = provider->current_song();
-    provider->advance();
-    g_object_set(streamerData->pipeline, "uri", songInfo.uri.c_str(), NULL);
-    controller->react_to_song_change(songInfo);
+    currentSong = provider->current_song();
+    auto didAdvance = provider->advance();
+    if(!didAdvance) {
+        // This provider is finished. Switch back to shuffle.
+        provider = providerRepository.get_shuffle_provider();
+        controller->react_to_mode_change(FULL);
+    }
+    g_object_set(streamerData->pipeline, "uri", currentSong.uri.c_str(), NULL);
+    controller->react_to_song_change(currentSong);
 }

@@ -3,17 +3,21 @@
 #include <memory>
 #include <string>
 #include <optional>
+#include <vector>
 
 struct AlbumSongInfo {
     std::string albumName;
+    int albumId;
     int trackNumber;
 };
 
 struct SongInfo {
     std::string name;
+    int id;
     std::optional<AlbumSongInfo> albumInfo;
     std::optional<std::string> year;
     std::string bandName;
+    int bandId;
     std::string uri;
 };
 
@@ -25,8 +29,10 @@ class MusicCollection {
     public:
         MusicCollection();
 
-        // TODO: Maybe get random songS (plural) instead?
         SongInfo get_random_song();
+        SongInfo get_random_song_for_band(int bandId);
+        SongInfo get_random_song_for_album(int albumId);
+        std::vector<SongInfo> get_ordered_songs_for_album(int albumId);
 
         /*
          * These two initialization-related methods are NOT thread-safe. They are meant to be run before any other

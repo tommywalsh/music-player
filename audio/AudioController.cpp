@@ -15,7 +15,7 @@ enum AudioControllerCommandType {
     QUIT,
     TOGGLE_PLAY_PAUSE,
     NEXT_SONG,
-    CHANGE_MODE, // (needs additional data: which mode?)
+    CHANGE_MODE,
     REGISTER_ANNOUNCER,
     UNREGISTER_ANNOUNCER
 };
@@ -30,6 +30,10 @@ class AcApiImpl : public AudioController::API {
     public:
         AcApiImpl(std::shared_ptr<ConcurrentQueue> sharedQueue, std::shared_ptr<SharedStorage<AudioStatus>> sharedStatus):
             queue(sharedQueue), status(sharedStatus) {}
+
+        void switch_provider(PlayMode mode) {
+            queue->push(GenericMessage(CHANGE_MODE, mode));
+        }
 
         void end_main_loop() {
             queue->push(GenericMessage(QUIT));
@@ -95,7 +99,7 @@ void AudioController::main_loop(MusicCollection& collection) {
                 player.request_next_song();
                 break;
             case CHANGE_MODE:
-                //set_mode(std::any_cast<std::string>(command.payload));
+                player.request_mode_change(any_cast<PlayMode>(command.payload));
                 break;
             case REGISTER_ANNOUNCER:
                 log() << "Registering listener\n" << std::endl;
@@ -130,6 +134,13 @@ void AudioController::Impl::react_to_song_change(const SongInfo &songInfo) {
     s.songInfo = songInfo;
     status->write(s);
     std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_song_change(songInfo);});
+}
+
+void AudioController::Impl::react_to_mode_change(PlayMode playMode) {
+    auto s = status->read();
+    s.playMode = playMode;
+    status->write(s);
+    std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_mode_change(playMode);});
 }
 
 std::shared_ptr<AudioController::API> AudioController::get_api() {

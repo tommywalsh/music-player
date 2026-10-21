@@ -46,8 +46,30 @@ int random_integer(int smallest, int largest) {
 }
 
 
-SongInfo MusicCollection::get_random_song() {
+SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong) {
     SongInfo songInfo;
+    auto dbBand = db->get_band(dbSong.bandId);
+
+    songInfo.name = dbSong.name;
+    songInfo.id = dbSong.id;
+    songInfo.uri = "file://" + dbSong.path;
+    songInfo.bandName = dbBand.name;
+    songInfo.bandId = dbSong.bandId;
+    songInfo.year = dbSong.year;
+    if (dbSong.albumId) {
+        auto dbAlbum = db->get_album(*dbSong.albumId);
+        AlbumSongInfo albumInfo;
+        albumInfo.albumName = dbAlbum.name;
+        albumInfo.albumId = *dbSong.albumId;
+        if (dbSong.trackIndex) {
+            albumInfo.trackNumber = *dbSong.trackIndex;
+        }
+        songInfo.albumInfo = albumInfo;
+    }
+    return songInfo;
+}
+
+SongInfo MusicCollection::get_random_song() {
     DBSong dbSong;
     switch (random_integer(0,3)) {
         case 1:
@@ -63,20 +85,22 @@ SongInfo MusicCollection::get_random_song() {
             dbSong = db->get_random_song_from_entire_database();
     }
 
-    auto dbBand = db->get_band(dbSong.bandId);
-    songInfo.name = dbSong.name;
-    songInfo.uri = "file://" + dbSong.path;
-    songInfo.bandName = dbBand.name;
-    songInfo.year = dbSong.year;
-    if (dbSong.albumId) {
-        auto dbAlbum = db->get_album(*dbSong.albumId);
-        AlbumSongInfo albumInfo;
-        albumInfo.albumName = dbAlbum.name;
-        if (dbSong.trackIndex) {
-            albumInfo.trackNumber = *dbSong.trackIndex;
-        }
-        songInfo.albumInfo = albumInfo;
-    }
+    return dbToInfo(db, dbSong);
+}
 
-    return songInfo;
+
+SongInfo MusicCollection::get_random_song_for_band(int bandId) {
+    return dbToInfo(db, db->get_random_song_for_band(bandId));
+}
+
+SongInfo MusicCollection::get_random_song_for_album(int albumId) {
+    return dbToInfo(db, db->get_random_song_for_album(albumId));
+}
+
+std::vector<SongInfo> MusicCollection::get_ordered_songs_for_album(int albumId) {
+    std::vector<SongInfo> songs;
+    for (auto s: db->get_ordered_songs_for_album(albumId)) {
+        songs.push_back(dbToInfo(db, s));
+    }
+    return songs;
 }
