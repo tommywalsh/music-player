@@ -1,9 +1,13 @@
 #include "MusicDatabase.h"
 
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <set>
+#include <json.hpp>
+
+using json = nlohmann::json;
 
 const char* MCOTP_ROOT = "/net/vault.local/storage/media/music/mcotp/";
 
@@ -100,8 +104,31 @@ void process_album_dir(WritableMusicDatabase* db, const std::filesystem::directo
     }
 }
 
+std::optional<json> read_metadata(const std::filesystem::path& parentDir) {
+    auto filePath = parentDir / "metadata.json";
+    if (std::filesystem::is_regular_file(filePath)) {
+        std::ifstream file{filePath};
+        json jsonData = json::parse(file);
+        return jsonData;
+    }
+    return std::optional<json>();
+}
+
 void process_band_dir(WritableMusicDatabase* db, const std::filesystem::directory_entry& bandDir) {
-    auto bandId = db->add_band(bandDir.path().string(), bandDir.path().stem().string());
+
+    auto bandName = bandDir.path().stem().string();
+
+    // Proactively read metadata file (if it exits) first, because it might affect the band's row in the DB table.
+    auto maybeMetadata = read_metadata(bandDir.path());
+    if (maybeMetadata) {
+        auto metadata = *maybeMetadata;
+        if (metadata.contains("name")) {
+            bandName = metadata["name"];
+        }
+        log() << *maybeMetadata << "\n";
+    }
+
+    auto bandId = db->add_band(bandDir.path().string(), bandName, bandDir.path().stem().string());
     // TODO: process metadata file
     for (auto const& dir_entry : std::filesystem::directory_iterator{bandDir.path()}) {
         if (is_album_dir(dir_entry)) {

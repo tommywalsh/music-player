@@ -17,7 +17,7 @@
  *   - Change X when making incompatible changes
  *       (e.g. changing the name of an existing table)
  */
-const char* DB_FILENAME="mcotp-0.0.1.sqlite";
+const char* DB_FILENAME="mcotp-0.1.0.sqlite";
 
 const std::string BASE_BAND_SELECT = "SELECT id, name, path FROM Band ";
 const std::string BASE_ALBUM_SELECT = "SELECT id, name, path, bandId, year FROM Album ";
@@ -109,8 +109,9 @@ void SelectQuery::run(sqlite3* cx) {
 }
 
 void SelectQuery::dispose() {
-    assert(stmt != nullptr);
-    sqlite3_finalize(stmt);
+    if (stmt) {
+        sqlite3_finalize(stmt);
+    }
 }
 
 
@@ -316,9 +317,10 @@ int WritableMusicDatabase::add_album(const std::string &path, const std::string 
     return sqlite3_last_insert_rowid(cx);
 }
 
-int WritableMusicDatabase::add_band(const std::string &path, const std::string &name) {
+int WritableMusicDatabase::add_band(const std::string& path, const std::string& name, const std::string& sortName) {
     sqlite3_bind_text(createBandStmt, 1, name.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(createBandStmt, 2, path.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(createBandStmt, 2, sortName.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(createBandStmt, 3, path.c_str(), -1, SQLITE_STATIC);
     sqlite3_step(createBandStmt);
     sqlite3_reset(createBandStmt);
     return sqlite3_last_insert_rowid(cx);
@@ -352,7 +354,7 @@ int WritableMusicDatabase::add_song(const std::string& path, const std::string& 
 void WritableMusicDatabase::initialize() {
     // TODO: Add a database version?
     const std::vector<std::string> commands {
-        "CREATE TABLE Band (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL)",
+        "CREATE TABLE Band (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, sortName VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL)",
         "CREATE TABLE Album (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL, year VARCHAR(255), bandId INTEGER NOT NULL, FOREIGN KEY(bandId) REFERENCES Band(id))",
         "CREATE TABLE Song (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL, year TEXT, bandId INTEGER NOT NULL, albumId INTEGER, trackIndex INTEGER, FOREIGN KEY(bandId) REFERENCES Band(id), FOREIGN KEY(albumId) REFERENCES Album(id));"
     };
@@ -361,7 +363,7 @@ void WritableMusicDatabase::initialize() {
         sqlite3_exec(cx, command.c_str(), nullptr, nullptr, nullptr);
     }
 
-    sqlite3_prepare_v2(cx, "INSERT INTO Band VALUES (NULL, ?, ?)", -1, &createBandStmt, nullptr);
+    sqlite3_prepare_v2(cx, "INSERT INTO Band VALUES (NULL, ?, ?, ?)", -1, &createBandStmt, nullptr);
     sqlite3_prepare_v2(cx, "INSERT INTO Album VALUES (NULL, ?, ?, ?, ?)", -1, &createAlbumStmt, nullptr);
     sqlite3_prepare_v2(cx, "INSERT INTO Song VALUES (NULL, ?, ?, ?, ?, ?, ?)", -1, &createSongStmt, nullptr);
 }

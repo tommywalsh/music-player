@@ -209,7 +209,7 @@ class WritableMusicDatabase : public MusicDatabase {
         // This will initialize a brand-new database with table definitions
         void initialize();
 
-        int add_band(const std::string& path, const std::string& name);
+        int add_band(const std::string& path, const std::string& name, const std::string& sortName);
 
         int add_album(const std::string& path, const std::string& name, int bandId, std::optional<std::string> year);
 
