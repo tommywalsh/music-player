@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 class sqlite3;
+class sqlite3_stmt;
 
 class Database {
     protected:
@@ -41,35 +42,140 @@ struct DBSong {
     std::optional<int> trackIndex;
 };
 
+class SelectQuery {
+        sqlite3_stmt* stmt = nullptr;
+    public:
+        void prepare(sqlite3* cx);
+        void dispose();
+        void run(sqlite3* cx);
+
+        virtual std::string get_query_text() = 0;
+        virtual void rebind_query_params(sqlite3_stmt* stmt) = 0;
+        virtual bool process_row(sqlite3_stmt* stmt) = 0;
+};
+
+class SingleSongQuery : public SelectQuery {
+    private:
+        DBSong song;
+    public:
+        bool process_row(sqlite3_stmt* stmt);
+        DBSong get_song() {return song;}
+};
+
+class RandomSongQuery: public SingleSongQuery {
+    std::string get_query_text();
+    void rebind_query_params(sqlite3_stmt* stmt) {}
+};
+
+class RandomSongForBandQuery: public SingleSongQuery {
+    private:
+        int band;
+    public:
+        void set_band(int bandId) { band = bandId; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+class RandomSongForAlbumQuery: public SingleSongQuery {
+    private:
+        int album;
+    public:
+        void set_album(int albumId) { album = albumId; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+class RandomSongForYearQuery: public SingleSongQuery {
+    private:
+        int year;
+    public:
+        void set_year(int yr) { year = yr; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+class OrderedSongsForAlbumQuery: public SelectQuery {
+    private:
+        std::vector<DBSong> songs;
+        int album;
+    public:
+        void set_album(int albumId) { album = albumId; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+        bool process_row(sqlite3_stmt* stmt);
+        std::vector<DBSong> get_songs() {return songs;}
+};
+
+class SingleBandQuery : public SelectQuery {
+    private:
+        DBBand band;
+    public:
+        bool process_row(sqlite3_stmt* stmt);
+        DBBand get_band() {return band;}
+};
+
+class RandomBandQuery: public SingleBandQuery {
+    public:
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt) {}
+};
+
+class BandQuery: public SingleBandQuery {
+    private:
+        int bandId;
+    public:
+    void set_band(int bandId) {
+        this->bandId = bandId;
+    }
+    std::string get_query_text();
+    void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+
+
+class SingleAlbumQuery : public SelectQuery {
+    private:
+        DBAlbum album;
+    public:
+        bool process_row(sqlite3_stmt* stmt);
+        DBAlbum get_album() {return album;}
+};
+
+class RandomAlbumQuery: public SingleAlbumQuery {
+    public:
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt) {}
+};
+
+class AlbumQuery: public SingleAlbumQuery {
+    private:
+        int albumId;
+    public:
+    void set_album(int albumId) {
+        this->albumId = albumId;
+    }
+    std::string get_query_text();
+    void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+
+
 class sqlite3_stmt;
 
 class MusicDatabase : public Database {
     private:
-        /*
-         * I don't love how SQL statements are handled here. It works fine, but whenever you want to add a new query,
-         * you have to add code in like 7 different places. It'd be better if each statement's related code could all
-         * go in one single place. So, I'd prefer if each query type were its own class, which implementes a common
-         * abstract "Query" interface.  There are a couple of roadbocks to that, though.
-         *
-         * Each query statement needs to be "prepared" once. Then, it needs a new "binding" every time it is called,
-         * and it needs a new "processing" step for each row in the returned data. But, different queries have
-         * different numbers and types of data for the binding/processing, so this doesn't suit itself well to a
-         * unified interface. We could instead use templates, or a union datatype like std::any, but the amount of
-         * boilerplate necessary is even more of a pain than the current scheme.
-         *
-         * We probably won't need to add a ton more queries, so I guess it's best to just hold my nose and accept
-         * this imperfect system
-         */
-        sqlite3_stmt* getBandStmt;
-        sqlite3_stmt* getRandomBandStmt;
-        sqlite3_stmt* getAlbumStmt;
-        sqlite3_stmt* getRandomAlbumStmt;
-        sqlite3_stmt* getRandomSongStmt;
-        sqlite3_stmt* getRandomSongForBandStmt;
-        sqlite3_stmt* getRandomSongForAlbumStmt;
-        sqlite3_stmt* getRandomSongForYear;
-        sqlite3_stmt* getOrderedSongsForAlbumStmt;
+        BandQuery bandQuery;
+        RandomBandQuery randomBandQuery;
+        AlbumQuery albumQuery;
+        RandomAlbumQuery randomAlbumQuery;
+        RandomSongQuery randomSongQuery;
+        RandomSongForBandQuery randomSongForBandQuery;
+        RandomSongForAlbumQuery randomSongForAlbumQuery;
+        RandomSongForYearQuery randomSongForYearQuery;
+        OrderedSongsForAlbumQuery orderedSongsForAlbumQuery;
+        std::vector<SelectQuery*> allQueries;
         void initialize_statements();
+
     protected:
         MusicDatabase(bool allowWriting);
     public:
