@@ -198,6 +198,18 @@ bool OrderedSongsForAlbumQuery::process_row(sqlite3_stmt* stmt) {
     return true; // Always ask for additional songs (if available)
 }
 
+std::string OrderedSongsForBandQuery::get_query_text() {
+    return BASE_SONG_SELECT + "WHERE bandId = ? ORDER BY year, trackIndex";
+}
+
+void OrderedSongsForBandQuery::rebind_query_params(sqlite3_stmt* stmt) {
+    sqlite3_bind_int(stmt, 1, band);
+}
+
+bool OrderedSongsForBandQuery::process_row(sqlite3_stmt* stmt) {
+    songs.push_back(extract_song(stmt));
+    return true; // Always ask for additional songs (if available)
+}
 
 
 Database::Database(const std::string& file, bool allowWriting) {
@@ -238,6 +250,7 @@ void MusicDatabase::initialize_statements() {
     allQueries.push_back(&randomSongForAlbumQuery);
     allQueries.push_back(&randomSongForYearQuery);
     allQueries.push_back(&orderedSongsForAlbumQuery);
+    allQueries.push_back(&orderedSongsForBandQuery);
     for (auto q: allQueries) {
         q->prepare(cx);
     }
@@ -288,11 +301,16 @@ DBSong MusicDatabase::get_random_song_for_year(int year) {
     return randomSongForYearQuery.get_song();
 }
 
-
 std::vector<DBSong> MusicDatabase::get_ordered_songs_for_album(int albumId) {
     orderedSongsForAlbumQuery.set_album(albumId);
     orderedSongsForAlbumQuery.run(cx);
     return orderedSongsForAlbumQuery.get_songs();
+}
+
+std::vector<DBSong> MusicDatabase::get_ordered_songs_for_band(int bandId) {
+    orderedSongsForBandQuery.set_band(bandId);
+    orderedSongsForBandQuery.run(cx);
+    return orderedSongsForBandQuery.get_songs();
 }
 
 WritableMusicDatabase::WritableMusicDatabase() : MusicDatabase(true) {}

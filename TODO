@@ -1,9 +1,4 @@
-- Ingest metadata while scanning
-
-- Providers
-  - Enable minor mode switching (shuffle vs. sequential)
-    - Only applies to band provider
-    - album is always sequential.. full is always shuffle
+- Less kludgy build process, preferably something editor can run
 
 - Make an "uninitialized" mode, which can be used at startup if there is no database.
   - Plus a "ready" signal that kicks things off once a database appears

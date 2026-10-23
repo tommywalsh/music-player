@@ -20,6 +20,10 @@ class AudioPlayer {
          * (for example, we might read a pointer, then the main loop deletes the memory, then we use the pointer)
          * To prevent this, we use this teardownMutex. While we hold the mutex, then either the data items are all
          * valid or else the "streamerData" pointer is null.
+         *
+         * It would be fine to use a one-vs-many mutex here, where many threads could USE the glib functionality
+         * simultaneously, but only one thread could be active at setup/teardown time. However, in practice there is
+         * only one thread using glib anyhow, so a standard mutex is fine.
          */
         std::mutex setupTeardownMutex;
         GStreamerItems* streamerData = nullptr;
@@ -28,7 +32,8 @@ class AudioPlayer {
 
         // Should this be on the controller side?
         ProviderRepository providerRepository;
-        std::shared_ptr<SongProvider> provider; // TODO: Must allow replacement to various providers
+        std::shared_ptr<SongProvider> provider;
+        MajorMode currentMode;
 
         bool isPlaying;
 
@@ -41,6 +46,7 @@ class AudioPlayer {
     public:
         AudioPlayer(std::shared_ptr<AudioController::Impl> controller, MusicCollection& collection): controller(controller), providerRepository(collection) {
             provider = providerRepository.get_shuffle_provider();
+            currentMode = FULL;
         }
 
         void main_loop();
@@ -49,9 +55,10 @@ class AudioPlayer {
         void request_end_loop();
         void request_toggle_play_pause();
         void request_next_song();
-        void request_mode_change(PlayMode mode);
+        void request_major_mode_change(MajorMode mode);
+        void request_minor_mode_change(MinorMode mode);
 
         // These methods may not be called directly by other threads, although they may be called
-        // via a "request" function.
+        // indirectly via a "request" function.
         void load_and_advance_song();
 };

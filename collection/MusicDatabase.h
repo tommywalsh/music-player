@@ -106,6 +106,19 @@ class OrderedSongsForAlbumQuery: public SelectQuery {
         std::vector<DBSong> get_songs() {return songs;}
 };
 
+class OrderedSongsForBandQuery: public SelectQuery {
+    private:
+        std::vector<DBSong> songs;
+        int band;
+    public:
+        void set_band(int bandId) { band = bandId; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+        bool process_row(sqlite3_stmt* stmt);
+        std::vector<DBSong> get_songs() {return songs;}
+};
+
+
 class SingleBandQuery : public SelectQuery {
     private:
         DBBand band;
@@ -173,6 +186,7 @@ class MusicDatabase : public Database {
         RandomSongForAlbumQuery randomSongForAlbumQuery;
         RandomSongForYearQuery randomSongForYearQuery;
         OrderedSongsForAlbumQuery orderedSongsForAlbumQuery;
+        OrderedSongsForBandQuery orderedSongsForBandQuery;
         std::vector<SelectQuery*> allQueries;
         void initialize_statements();
 
@@ -189,7 +203,9 @@ class MusicDatabase : public Database {
         DBAlbum get_random_album();
 
         DBSong get_random_song_from_entire_database();
+
         DBSong get_random_song_for_band(int bandId);
+        std::vector<DBSong> get_ordered_songs_for_band(int bandId);
 
         DBSong get_random_song_for_album(int albumId);
         std::vector<DBSong> get_ordered_songs_for_album(int albumId);

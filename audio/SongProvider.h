@@ -10,6 +10,10 @@ class SongProvider {
     public:
         virtual SongInfo current_song() = 0;
         virtual bool advance() = 0;
+        virtual void set_minor_mode(MinorMode mode) {
+            // by default, minor mode is not changable
+        }
+        virtual PlayMode get_play_mode() = 0;
 };
 
 

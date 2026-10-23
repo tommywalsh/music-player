@@ -1,5 +1,6 @@
 #include "AudioPlayer.h"
 #include "SongProvider.h"
+#include "audio.h"
 #include <gst/gst.h>
 #include <mutex>
 #include <atomic>
@@ -144,23 +145,39 @@ void AudioPlayer::request_next_song() {
     }
 }
 
-void AudioPlayer::request_mode_change(PlayMode mode) {
+void AudioPlayer::request_minor_mode_change(MinorMode minorMode) {
     std::lock_guard lock{setupTeardownMutex};
-    if (mode == BAND) {
+    provider->set_minor_mode(minorMode);
+    controller->react_to_mode_change(provider->get_play_mode());
+}
+
+void AudioPlayer::request_major_mode_change(MajorMode majorMode) {
+    std::lock_guard lock{setupTeardownMutex};
+    PlayMode newMode;
+    newMode.major = majorMode;
+    if (majorMode == BAND) {
         auto bandId = currentSong.bandId;
         provider = providerRepository.get_band_provider(bandId);
-    } else if (mode == ALBUM && currentSong.albumInfo) {
+        newMode.minor = SHUFFLE;
+        newMode.canChangeMinor = false;
+    } else if (majorMode == ALBUM && currentSong.albumInfo) {
         auto albumId = currentSong.albumInfo->albumId;
         auto songId = currentSong.id;
         provider = providerRepository.get_album_provider(albumId, songId);
-    } else if (mode == YEAR && currentSong.year) {
+        newMode.minor = SEQUENTIAL;
+        newMode.canChangeMinor = false;
+    } else if (majorMode == YEAR && currentSong.year) {
         auto yearStr = *currentSong.year;
         auto year = std::stoi(yearStr);
         provider = providerRepository.get_year_provider(year);
+        newMode.minor = SHUFFLE;
+        newMode.canChangeMinor = false;
     } else {
         provider = providerRepository.get_shuffle_provider();
+        newMode.minor = SHUFFLE;
+        newMode.canChangeMinor = false;
     }
-    controller->react_to_mode_change(mode);
+    controller->react_to_mode_change(provider->get_play_mode());
 }
 
 void AudioPlayer::request_toggle_play_pause() {
@@ -180,7 +197,10 @@ void AudioPlayer::load_and_advance_song() {
     if(!didAdvance) {
         // This provider is finished. Switch back to shuffle.
         provider = providerRepository.get_shuffle_provider();
-        controller->react_to_mode_change(FULL);
+        PlayMode newMode;
+        newMode.major = FULL;
+        newMode.minor = SHUFFLE;
+        controller->react_to_mode_change(newMode);
     }
     g_object_set(streamerData->pipeline, "uri", currentSong.uri.c_str(), nullptr);
     controller->react_to_song_change(currentSong);

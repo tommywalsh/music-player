@@ -34,6 +34,7 @@ class MusicCollection {
         SongInfo get_random_song_for_album(int albumId);
         SongInfo get_random_song_for_year(int year);
         std::vector<SongInfo> get_ordered_songs_for_album(int albumId);
+        std::vector<SongInfo> get_ordered_songs_for_band(int bandId);
 
         /*
          * These two initialization-related methods are NOT thread-safe. They are meant to be run before any other

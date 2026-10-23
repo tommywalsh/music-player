@@ -16,6 +16,7 @@ enum AudioControllerCommandType {
     TOGGLE_PLAY_PAUSE,
     NEXT_SONG,
     CHANGE_MODE,
+    CHANGE_MINOR_MODE,
     REGISTER_ANNOUNCER,
     UNREGISTER_ANNOUNCER
 };
@@ -31,8 +32,12 @@ class AcApiImpl : public AudioController::API {
         AcApiImpl(std::shared_ptr<ConcurrentQueue> sharedQueue, std::shared_ptr<SharedStorage<AudioStatus>> sharedStatus):
             queue(sharedQueue), status(sharedStatus) {}
 
-        void switch_provider(PlayMode mode) {
+        void switch_provider(MajorMode mode) {
             queue->push(GenericMessage(CHANGE_MODE, mode));
+        }
+
+        void change_minor_mode(MinorMode mode) {
+            queue->push(GenericMessage(CHANGE_MINOR_MODE, mode));
         }
 
         void end_main_loop() {
@@ -99,7 +104,10 @@ void AudioController::main_loop(MusicCollection& collection) {
                 player.request_next_song();
                 break;
             case CHANGE_MODE:
-                player.request_mode_change(any_cast<PlayMode>(command.payload));
+                player.request_major_mode_change(any_cast<MajorMode>(command.payload));
+                break;
+            case CHANGE_MINOR_MODE:
+                player.request_minor_mode_change(any_cast<MinorMode>(command.payload));
                 break;
             case REGISTER_ANNOUNCER:
                 log() << "Registering listener\n" << std::endl;

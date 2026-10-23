@@ -3,6 +3,7 @@
 #include "utils/utils.h"
 
 #include <cstring>
+#include <cassert>
 #include <mutex>
 #include <vector>
 
@@ -27,7 +28,7 @@
 
 const int cmPlayPause = 100;
 const int cmNextSong = 101;
-const int cmShuffle = 111;
+const int cmFull = 111;
 const int cmBand = 112;
 const int cmAlbum = 113;
 const int cmYear = 114;
@@ -87,6 +88,112 @@ class PlayPauseButton : public TButton {
             drawView();
         }
 };
+
+/*
+ * Alas, C++ does not have a standard way to build a string out of repeated CHARACTERS (just repeated BYTES). This utility function handles repeating any string (including 1-character strings)
+ */
+std::string repeated_string(const std::string& strToRepeat, std::size_t count) {
+    std::string result;
+    for (auto i = 0; i < count; ++i) {
+        result += strToRepeat;
+    }
+    return result;
+}
+
+class BufferBuilder {
+        TDrawBuffer& buffer;
+        TColorAttr style;
+        int position = 0;
+    public:
+        BufferBuilder(TDrawBuffer& buffer): buffer(buffer) {}
+
+        void setStyle(const TColorAttr& style) {
+            this->style = style;
+        }
+
+        void addFullString(const std::string& strToAdd) {
+            position += buffer.moveStr(position, strToAdd, style);
+        }
+
+        int getLength() {
+            return position;
+        }
+};
+
+class ToggleSwitch: public TView {
+    private:
+        std::string offText;
+        std::string onText;
+        bool on = false;
+    public:
+        bool isEnabled = true;
+        ToggleSwitch(const TRect& r, const std::string& offText, const std::string& onText): TView(r), offText(offText), onText(onText) {
+            // The incoming strings can have more than one BYTE. But, they must only contain one CHARACTER (i.e. it must fit in one text cell)
+            assert(cstrlen(offText) == 1);
+            assert(cstrlen(onText) == 1);
+        }
+
+        void draw() {
+            const int normalTextPaletteIndex = 0x01;
+            const int disabledTextPaletteIndex = 0x02;
+            auto style = mapColor(isEnabled ? normalTextPaletteIndex : disabledTextPaletteIndex);
+
+            // This is meant to look like a small knob that slides in a horizontal slot
+            // offtext + space + button + slot + space + onText
+            const int minLength = 1 + 1 + 1 + 2 + 1 + 1;
+            auto extent = getExtent();
+            auto availableWidth = extent.b.x - extent.a.x + 1;
+
+            // Any extra available space will mean a bigger slot
+            auto slotWidth = max(1, availableWidth - minLength + 1);
+            auto slotString = repeated_string("─", slotWidth);
+
+            TDrawBuffer buffer;
+            BufferBuilder builder(buffer);
+            builder.setStyle(style);
+            builder.addFullString(offText);
+            if (on) {
+                builder.addFullString(" ");
+                builder.addFullString(slotString);
+                builder.addFullString("▣ ");
+            } else {
+                builder.addFullString(" ▣");
+                builder.addFullString(slotString);
+                builder.addFullString(" ");
+            }
+            builder.addFullString(onText);
+            writeLine(0, 0, builder.getLength(), 1, buffer);
+        }
+
+        void handleEvent(TEvent& event) {
+            TView::handleEvent(event);
+            if (isEnabled && event.what == evMouseDown) {
+                onUserToggle(!on);
+            }
+            drawView();
+        }
+
+        void setOn(bool newOn) {
+            on = newOn;
+            drawView();
+        }
+
+        void setEnabled(bool enabled) {
+            isEnabled = enabled;
+        }
+
+        virtual void onUserToggle(bool isOn) = 0;
+};
+
+class ShuffleSequentialToggle: public ToggleSwitch {
+    std::shared_ptr<AudioController::API> api;
+    public:
+        ShuffleSequentialToggle(const TRect& r, std::shared_ptr<AudioController::API> api) : ToggleSwitch(r, "→","⤨"), api(api) {}
+        void onUserToggle(bool isOn) {
+            api->change_minor_mode(isOn ? SHUFFLE : SEQUENTIAL);
+        }
+};
+
 
 class TextIndicator : public TView {
         std::string text;
@@ -157,7 +264,10 @@ class ControlWindow : public TDialog {
         TButton* albumButton;
         TextIndicator* albumLabel;
 
-        ControlWindow(const TRect& r) : TDialog(r, "Controls"), TWindowInit(&ControlWindow::initFrame) {
+        ShuffleSequentialToggle* shuffleSwitch;
+
+        ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
+            TDialog(r, "Controls"), TWindowInit(&ControlWindow::initFrame) {
             // TODO: Fix layout to look nicer
             palette = dpBlueDialog;
 
@@ -180,6 +290,11 @@ class ControlWindow : public TDialog {
             insert(playPauseButton);
             auto nextButton = new TButton(TRect(35, 12, 44, 14), "⏭", cmNextSong, bfNormal);
             insert(nextButton);
+
+            shuffleSwitch = new ShuffleSequentialToggle(TRect(18, 15, 38, 16), api);
+            shuffleSwitch->setOn(true);
+            shuffleSwitch->setEnabled(false);
+            insert(shuffleSwitch);
         }
 };
 
@@ -188,7 +303,7 @@ class UIApplication : public TApplication
 {
     std::shared_ptr<AudioController::API> api;
     ControlWindow* controlWindow;
-    PlayMode currentMode = FULL;
+    PlayMode currentMode;
 
 public:
 
@@ -217,7 +332,7 @@ public:
     }
     void updateMode(PlayMode mode) {
         currentMode = mode;
-        switch (mode) {
+        switch (mode.major) {
             case FULL:
                 controlWindow->bandLabel->setLocked(false);
                 controlWindow->albumLabel->setLocked(false);
@@ -239,6 +354,16 @@ public:
                 controlWindow->yearLabel->setLocked(true);
                 break;
         }
+
+        switch (mode.minor) {
+            case SHUFFLE:
+                controlWindow->shuffleSwitch->setOn(true);
+                break;
+            case SEQUENTIAL:
+                controlWindow->shuffleSwitch->setOn(false);
+                break;
+        }
+        controlWindow->shuffleSwitch->setEnabled(mode.canChangeMinor);
     };
 };
 
@@ -251,7 +376,10 @@ UIApplication::UIApplication(std::shared_ptr<AudioController::API> api) :
 {
     auto r = getExtent();
     r.b.y -= 2;
-    controlWindow = new ControlWindow(r);
+    controlWindow = new ControlWindow(r, api);
+
+    currentMode.major = FULL;
+    currentMode.minor = SHUFFLE;
 
     deskTop->insert(controlWindow);
 
@@ -290,19 +418,19 @@ void UIApplication::handleEvent( TEvent& event )
                 break;
 
             case cmBand:
-                api->switch_provider((currentMode == BAND) ? FULL : BAND);
+                api->switch_provider((currentMode.major == BAND) ? FULL : BAND);
                 break;
 
             case cmAlbum:
-                api->switch_provider((currentMode == ALBUM) ? FULL : ALBUM);
+                api->switch_provider((currentMode.major == ALBUM) ? FULL : ALBUM);
                 break;
 
-            case cmShuffle:
+            case cmFull:
                 api->switch_provider(FULL);
                 break;
 
             case cmYear:
-                api->switch_provider((currentMode == YEAR) ? FULL : YEAR);
+                api->switch_provider((currentMode.major == YEAR) ? FULL : YEAR);
                 break;
 
             default:
@@ -324,7 +452,7 @@ TMenuBar* UIApplication::initMenuBar(TRect r)
         *new TMenuItem("~P~lay/Pause", cmPlayPause, cmPlayPause, hcNoContext, "") +
         *new TMenuItem("~N~ext Song", cmNextSong, cmNextSong, hcNoContext, "") +
       *new TSubMenu("~M~ode", kbAltP) +
-        *new TMenuItem("~S~huffle", cmShuffle, cmShuffle, hcNoContext, "") +
+        *new TMenuItem("~C~ollection", cmFull, cmFull, hcNoContext, "") +
         *new TMenuItem("~B~and", cmBand, cmBand, hcNoContext, "") +
         *new TMenuItem("~A~lbum", cmAlbum, cmAlbum, hcNoContext, "") +
         *new TMenuItem("~Y~ear", cmYear, cmYear, hcNoContext, "")

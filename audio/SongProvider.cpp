@@ -1,4 +1,5 @@
 #include "SongProvider.h"
+#include "audio.h"
 #include "utils/utils.h"
 #include "collection/collection.h"
 
@@ -23,25 +24,9 @@ class ShuffleProvider: public SongProvider {
             currentSong = collection.get_random_song();
             return true;
         }
-};
 
-class BandProvider: public SongProvider {
-    MusicCollection& collection;
-    SongInfo currentSong;
-    int bandId;
-
-    public:
-        BandProvider(MusicCollection& collection, int bandId): collection(collection), bandId(bandId) {
-            currentSong = collection.get_random_song_for_band(bandId);
-        }
-
-        virtual SongInfo current_song() {
-            return currentSong;
-        }
-
-        virtual bool advance() {
-            currentSong = collection.get_random_song_for_band(bandId);
-            return true;
+        virtual PlayMode get_play_mode() {
+            return PlayMode(FULL, SHUFFLE, false);
         }
 };
 
@@ -62,6 +47,10 @@ class YearProvider: public SongProvider {
         virtual bool advance() {
             currentSong = collection.get_random_song_for_year(year);
             return true;
+        }
+
+        virtual PlayMode get_play_mode() {
+            return(PlayMode(YEAR, SHUFFLE, false));
         }
 };
 
@@ -93,7 +82,102 @@ class AlbumProvider: public SongProvider {
             currentSongIx = currentSongIx % albumSongs.size();
             return true;
         }
+
+        virtual PlayMode get_play_mode() {
+            return(PlayMode(ALBUM, SEQUENTIAL, false));
+        }
 };
+
+class BandShuffleProvider : public SongProvider  {
+    MusicCollection& collection;
+    SongInfo currentSong;
+    int bandId;
+
+    public:
+        BandShuffleProvider(MusicCollection& collection, int bandId): collection(collection), bandId(bandId) {
+            currentSong = collection.get_random_song_for_band(bandId);
+        }
+
+        virtual SongInfo current_song() {
+            return currentSong;
+        }
+
+        virtual bool advance() {
+            currentSong = collection.get_random_song_for_band(bandId);
+            return true;
+        }
+
+        virtual PlayMode get_play_mode() {
+            return(PlayMode(BAND, SHUFFLE, false));
+        }
+};
+
+class BandSequentialProvider : public SongProvider {
+    MusicCollection& collection;
+    std::vector<SongInfo> bandSongs;
+    SongInfo currentSong;
+    int initialSongIx;
+    int currentSongIx;
+
+    public:
+        BandSequentialProvider(MusicCollection& collection, int bandId, int initialSongId): collection(collection) {
+            bandSongs = collection.get_ordered_songs_for_band(bandId);
+            initialSongIx = 0;
+            while (bandSongs[initialSongIx].id != initialSongId) {
+                ++initialSongIx;
+            }
+            currentSongIx = initialSongIx + 1;
+        }
+
+        virtual SongInfo current_song() {
+            return bandSongs[currentSongIx];
+        }
+
+        virtual bool advance() {
+            ++currentSongIx;
+            if (currentSongIx == initialSongIx) return false;
+            currentSongIx = currentSongIx % bandSongs.size();
+            return true;
+        }
+
+        virtual PlayMode get_play_mode() {
+            return(PlayMode(BAND, SEQUENTIAL, false));
+        }
+};
+
+class BandProvider: public SongProvider {
+    std::shared_ptr<SongProvider> wrappedProvider;
+    MusicCollection& collection;
+
+    public:
+        BandProvider(MusicCollection& collection, int bandId): collection(collection) {
+            wrappedProvider = std::make_shared<BandShuffleProvider>(collection, bandId);
+        }
+
+        virtual SongInfo current_song() {
+            return wrappedProvider->current_song();
+        }
+
+        virtual bool advance() {
+            return wrappedProvider->advance();
+        }
+
+        virtual void set_minor_mode(MinorMode mode) {
+            SongInfo song = wrappedProvider->current_song();
+            if (mode == SHUFFLE) {
+                wrappedProvider = std::make_shared<BandShuffleProvider>(collection, song.bandId);
+            } else {
+                wrappedProvider = std::make_shared<BandSequentialProvider>(collection, song.bandId, song.id);
+            }
+        }
+
+        virtual PlayMode get_play_mode() {
+            auto mode = wrappedProvider->get_play_mode();
+            mode.canChangeMinor = true;
+            return mode;
+        }
+};
+
 
 
 std::shared_ptr<SongProvider> ProviderRepository::get_shuffle_provider() {

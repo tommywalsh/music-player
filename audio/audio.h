@@ -7,11 +7,23 @@
 #include <string>
 #include <optional>
 
-enum PlayMode {
+enum MajorMode {
     FULL,
     BAND,
     ALBUM,
     YEAR
+};
+
+enum MinorMode {
+    SHUFFLE,
+    SEQUENTIAL
+};
+
+struct PlayMode {
+    MajorMode major;
+    MinorMode minor;
+    bool canChangeMinor;
+    PlayMode(MajorMode major = FULL, MinorMode minor = SHUFFLE, bool canChangeMinor = false): major(major), minor(minor), canChangeMinor(canChangeMinor) {}
 };
 
 struct AudioStatus {
@@ -41,7 +53,8 @@ class AudioController {
         // API that may be safely called from other threads
         class API {
             public:
-                virtual void switch_provider(PlayMode) = 0;
+                virtual void switch_provider(MajorMode) = 0;
+                virtual void change_minor_mode(MinorMode) = 0;
 
                 virtual void end_main_loop() = 0;
                 virtual void toggle_play_pause() = 0;

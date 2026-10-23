@@ -108,3 +108,11 @@ std::vector<SongInfo> MusicCollection::get_ordered_songs_for_album(int albumId) 
     }
     return songs;
 }
+
+std::vector<SongInfo> MusicCollection::get_ordered_songs_for_band(int bandId) {
+    std::vector<SongInfo> songs;
+    for (auto s: db->get_ordered_songs_for_band(bandId)) {
+        songs.push_back(dbToInfo(db, s));
+    }
+    return songs;
+}
