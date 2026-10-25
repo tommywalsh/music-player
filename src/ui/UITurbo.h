@@ -1,7 +1,7 @@
 #pragma once
 
 #include <atomic>
-#include "audio/audio.h"
+#include "audio.h"
 
 extern std::atomic<bool> shouldUpdateUI;
 void do_ui_main(std::shared_ptr<AudioController::API> api);

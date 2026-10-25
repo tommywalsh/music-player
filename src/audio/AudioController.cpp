@@ -2,8 +2,8 @@
 #include "AudioController.h"
 #include "AudioPlayer.h"
 
-#include "utils/utils.h"
-#include "collection/collection.h"
+#include "utils.h"
+#include "collection.h"
 
 #include <memory>
 #include <thread>
@@ -104,10 +104,10 @@ void AudioController::main_loop(MusicCollection& collection) {
                 player.request_next_song();
                 break;
             case CHANGE_MODE:
-                player.request_major_mode_change(any_cast<MajorMode>(command.payload));
+                player.request_major_mode_change(std::any_cast<MajorMode>(command.payload));
                 break;
             case CHANGE_MINOR_MODE:
-                player.request_minor_mode_change(any_cast<MinorMode>(command.payload));
+                player.request_minor_mode_change(std::any_cast<MinorMode>(command.payload));
                 break;
             case REGISTER_ANNOUNCER:
                 log() << "Registering listener\n" << std::endl;

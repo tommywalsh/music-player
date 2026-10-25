@@ -1,5 +1,8 @@
 build
 3p
+api
 app*
+music-player
 runlog.txt
 *.sqlite
+Makefile.modules

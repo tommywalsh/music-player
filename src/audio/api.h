@@ -1,6 +1,6 @@
 #pragma once
 
-#include "collection/collection.h"
+#include "collection.h"
 
 #include <experimental/propagate_const>
 #include <memory>

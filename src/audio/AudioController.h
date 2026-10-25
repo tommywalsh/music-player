@@ -4,7 +4,7 @@
  * "audio" subdirectory. The public-facing API can be found in "audio.h".
  */
 #include "audio.h"
-#include "utils/utils.h"
+#include "utils.h"
 
 #include <set>
 #include <memory>

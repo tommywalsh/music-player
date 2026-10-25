@@ -1,7 +1,7 @@
 #include "SongProvider.h"
 #include "audio.h"
-#include "utils/utils.h"
-#include "collection/collection.h"
+#include "utils.h"
+#include "collection.h"
 
 #include <string>
 #include <vector>

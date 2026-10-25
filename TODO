@@ -1,5 +1,3 @@
-- Less kludgy build process, preferably something editor can run
-
 - Make an "uninitialized" mode, which can be used at startup if there is no database.
   - Plus a "ready" signal that kicks things off once a database appears
   - Maybe even a progress meter?

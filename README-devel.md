@@ -1,15 +1,51 @@
-This app (currently) has three main components:
+## Code Organization
 
+Code is organized into several "modules". These are not C++ modules, just subdirectories that hold related code.
+
+There is also a small bit of application code, which glues together functionality from the various modules. Most of the work is done inside the modules.
+
+Each module is built into its own static library, and publishes an "api header" (which contains all the stuff that other modules might want to use).
+
+### Adding a new module
+
+- Create a new subdirectory to contain the new module's code
+- Create an `api.h` file. This is the "export header" which is published for use by other modules.
+- Create a `Makefile.portion` file, which should contain any special build rules for this particular module. See other modules for examples
+- Add your new module name to the list in the top-level Makefile
+
+## Build Process
+
+The top-level Makefile handles building all of the modules and the app.
+
+It uses the "include/remake" strategy whereby the Makefile generates a file that is included as part of itself.
+
+The `genmodules.sh` script uses `modmake.template` to generate some Makefile content for each module (depending on that module's `Makefile.portion`). All of these bits of contents are concatenated into
+`Makefile.modules`, which is included in the top-level `Makefile`. All of this should be completely transparent unless you need to change its behavior. If not, you just need to run `make` to build.
+
+### Why use Makefiles?
+
+Make is pretty awful. But, it's not quite as awful as all of the other options.
+
+## Modules
+
+This app (currently) has these components:
+ - audio: Handles choosing, playing, and sequencing songs
+ - collection: Acts as a searchable datastore for finding/retreiving songs
+ - ipc: Handles communication with the rest of the system, in order to control/monitor this app from elsewhere (e.g. keyboard's "play" button)
+ - ui: A 90s-style text GUI
+ - utils: Handy functions/classes generally usable by any other module
+
+## Running Components
+
+Under normal conditions, there are three main components, each running their own "main loop" in their own thread.
  - AudioController: Handles playing and sequencing audio
  - UIController: UI control and display
  - IPC: Communication with the desktop (and other apps)
 
-Each of these components runs on its own thread, and using its own framework. In general, each of these threads will 
-always be in a single long-running loop, waiting to be given something to do. Each framework does this differently.
+Each of these components uses its own framework, and each framework has its own way of doing things. So, each component tends to use slightly different techniques for communication, event processing, etc.
 
 Because of thread boundaries, and differences in framework policies, we need to be really careful about data sharing
 and communication across threads, so we don't run into any harmful race conditions.
-
 
 There are three main types of communication:
   - One thread wants to request an action from another thread (e.g. "pause the audio")
@@ -29,9 +65,9 @@ Each API object will have methods to register/unregister listeners from other th
 
 
 
-## Requests
+### Requests
 
-Requests are handled via a shared thread-safe queue. The requesting thread will put a new request onto the queue from
+Requests are generally handled via a shared thread-safe queue. The requesting thread will put a new request onto the queue from
 its own thread. The target thread will sometimes be listening to this queue during its main loop, and so the
 target thread will soon read the request, and act on it.
 
@@ -49,7 +85,7 @@ Requests are made of two parts: the "type" and the "payload". The type is just a
 payload is arbitrary.
 
 
-## Reads
+### Reads
 
 Reads are handled by a mutex-protected data structure. Again, the data structure is accessed only through a shared
 pointer. This ensures that the data is not destroyed until after the last thread exits.
@@ -57,7 +93,7 @@ pointer. This ensures that the data is not destroyed until after the last thread
 This data is only modifyable by the owning thread. This thread will check out the mutex, then modify the data, then
 release the mutex.
 
-Any other thread that wants to read will to likewise: checkout the mutex, then read, then release the mutex.
+Any other thread that wants to read will do likewise: checkout the mutex, then read, then release the mutex.
 
 The mutex used is a shared mutex, which enables multiple reader threads to access the data at the same time, so long
 as no other thread is writing.
@@ -65,10 +101,8 @@ as no other thread is writing.
 It's important that reader threads hold the mutex for as little time as possible, so that the writer thread is not
 blocked.
 
-(Note: as of this writing, we use a simple atomic object instead of the mutex. That will change in future)
 
-
-## Announcements
+### Announcements
 
 Announcements are handled like this:
   - Each thread that can make announcements will define a pure virtual "listener" superclass
@@ -82,11 +116,11 @@ Announcements are handled like this:
   - Listener methods must always be safe to call (even if the listener thread is not running)
 
 
-# Other Notes
+## Other Notes
 
-## Text Strings
+### Text Strings
 
-We want all of our strings to support Unicode. When Unicode strings enter/leave our code (to a library, to disk,
+We want all of our strings to support Unicode. When strings enter/leave our code (to a library, to disk,
 whatever), we want them stored as UTF8-encoded Unicode.
 
 There are multiple effective ways of doing this. This app kinda doesn't care about the details, but two of our
@@ -96,7 +130,7 @@ Sadly, these two libraries disagree on how to do this:
  - SQLite gives us text as `unsigned char*`
  - TurboVision expects text as `std::string`, which is a wrapped `char*`.
 
-Either works, but they are not the same thing.  That's because C++ specifies that `char`, `signed char` and
+Either strategy works, but they are not the same thing.  That's because C++ specifies that `char`, `signed char` and
 `unsigned char` are three different types. It's implementation-defined whether `char` will be signed or not.
 
 So, we are going to have to convert between the two schemes somewhere in between the SQLite boundary and the
@@ -104,5 +138,5 @@ TurboVision boundary.
 
 SQLite has probably made the better choice here. However, TurboVision text is used/accessed/modified quite often,
 whereas we only pull in text from the database occasionally. Therefore, this app uses the TurboVision scheme
-(a `std::string`) everywhere. When we pull in SQLite-style text data from the database, we immediately convert it to
+(a `std::string`) internally. When we pull in SQLite-style text data from the database, we immediately convert it to
 TurboVision-style text.
