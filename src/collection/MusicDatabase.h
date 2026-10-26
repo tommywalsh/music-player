@@ -20,23 +20,26 @@ class Database {
 
 struct DBBand {
     int id;
-    std::string name;
-    std::string path;
+    UnicodeString name;
+    UnicodeString path;
+    DBBand() = default;
+    DBBand(int id, const UnicodeString& name, const UnicodeString& path) : id(id), name(name), path(path) {}
+    DBBand(const DBBand& other) = default;
 };
 
 struct DBAlbum {
     int id;
-    std::string name;
-    std::string path;
+    UnicodeString name;
+    UnicodeString path;
     int bandId;
-    std::optional<std::string> year;
+    std::optional<UnicodeString> year;
 };
 
 struct DBSong {
     int id;
-    std::string name;
-    std::string path;
-    std::optional<std::string> year;
+    UnicodeString name;
+    UnicodeString path;
+    std::optional<UnicodeString> year;
     int bandId;
     std::optional<int> albumId;
     std::optional<int> trackIndex;

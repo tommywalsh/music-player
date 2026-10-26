@@ -52,7 +52,7 @@ SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong) {
 
     songInfo.name = dbSong.name;
     songInfo.id = dbSong.id;
-    songInfo.uri = "file://" + dbSong.path;
+    songInfo.uri = "file://"_us + dbSong.path;
     songInfo.bandName = dbBand.name;
     songInfo.bandId = dbSong.bandId;
     songInfo.year = dbSong.year;

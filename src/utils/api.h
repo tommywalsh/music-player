@@ -82,3 +82,43 @@ void global_quit();
 void wait_for_global_quit();
 
 std::ofstream& log();
+
+
+/**
+ * This class is a simple string object that supports any Unicode string.
+ *
+ * This class is not designed to be particularly efficient. We are not storing huge strings, nor are we doing lots of
+ * string copies. Therefore, this class is likely "slow", but not in a way that will have any observable impact.
+ *
+ * Instead, this class is designed so that it's easier for the programmer to keep a clear distinction between three
+ * concepts that are often confused/comingled, but are actually three TOTALLY DIFFERENT THINGS:
+ *    - The bytes used to represent the string in memory or storage (sometimes called "characters")
+ *    - The Unicode codepoints that comprise the string (sometimes called "characters")
+ *    - The visible text units used to display the string (sometimes called "characters")
+ *
+ * So, for example, this class does not have a "length()" method. Instead, you must make a decision about whether you
+ * care about the number of bytes, the number of codepoints, or the number of glyphs.
+ *
+ * The internal representation of the string is purposefully hidden behind a private implementation. These details
+ * should not matter to users of the class.
+ */
+class UnicodeStringImpl;
+class UnicodeString {
+    std::unique_ptr<UnicodeStringImpl> impl;
+    public:
+        UnicodeString();
+        UnicodeString(const UnicodeString& other);
+        UnicodeString& operator=(const UnicodeString& other);
+        ~UnicodeString();
+        static UnicodeString from_uchar(const unsigned char* bytes);
+        static UnicodeString from_char(const char* bytes);
+        std::string to_utf8_string() const;
+        std::size_t byte_length() const;
+        std::size_t codepoint_length() const;
+        std::size_t glyph_length() const;
+
+        void operator += (const UnicodeString& other);
+        friend UnicodeString operator + (UnicodeString lhs, const UnicodeString& rhs);
+};
+
+UnicodeString operator ""_us(const char*, std::size_t);

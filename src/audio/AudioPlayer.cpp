@@ -74,7 +74,7 @@ void AudioPlayer::main_loop() {
 
         currentSong = provider->current_song();
         provider->advance(); // No need to check return value, since the default shuffle provider doesn't stop
-        g_object_set(sd->pipeline, "uri", currentSong.uri.c_str(), nullptr);
+        g_object_set(sd->pipeline, "uri", currentSong.uri.to_utf8_string().c_str(), nullptr);
         controller->react_to_song_change(currentSong);
 
         g_object_set(sd->pipeline, "flags", 0x2, nullptr);
@@ -167,7 +167,7 @@ void AudioPlayer::request_major_mode_change(MajorMode majorMode) {
         newMode.minor = SEQUENTIAL;
         newMode.canChangeMinor = false;
     } else if (majorMode == YEAR && currentSong.year) {
-        auto yearStr = *currentSong.year;
+        auto yearStr = currentSong.year->to_utf8_string();
         auto year = std::stoi(yearStr);
         provider = providerRepository.get_year_provider(year);
         newMode.minor = SHUFFLE;
@@ -202,6 +202,6 @@ void AudioPlayer::load_and_advance_song() {
         newMode.minor = SHUFFLE;
         controller->react_to_mode_change(newMode);
     }
-    g_object_set(streamerData->pipeline, "uri", currentSong.uri.c_str(), nullptr);
+    g_object_set(streamerData->pipeline, "uri", currentSong.uri.to_utf8_string().c_str(), nullptr);
     controller->react_to_song_change(currentSong);
 }

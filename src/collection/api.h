@@ -1,24 +1,25 @@
 #pragma once
 
+#include "utils.h"
 #include <memory>
 #include <string>
 #include <optional>
 #include <vector>
 
 struct AlbumSongInfo {
-    std::string albumName;
+    UnicodeString albumName;
     int albumId;
     int trackNumber;
 };
 
 struct SongInfo {
-    std::string name;
+    UnicodeString name;
     int id;
     std::optional<AlbumSongInfo> albumInfo;
-    std::optional<std::string> year;
-    std::string bandName;
+    std::optional<UnicodeString> year;
+    UnicodeString bandName;
     int bandId;
-    std::string uri;
+    UnicodeString uri;
 };
 
 class MusicDatabase;

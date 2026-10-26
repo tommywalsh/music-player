@@ -24,12 +24,11 @@ const std::string BASE_ALBUM_SELECT = "SELECT id, name, path, bandId, year FROM 
 const std::string BASE_SONG_SELECT = "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song ";
 
 
-std::optional<std::string> get_optional_column_string(sqlite3_stmt* stmt, int col) {
+std::optional<UnicodeString> get_optional_column_ustring(sqlite3_stmt* stmt, int col) {
     if (sqlite3_column_type(stmt, col) == SQLITE_TEXT) {
-        std::string value = reinterpret_cast<const char*>(sqlite3_column_text(stmt, col));
-        return value;
+        return UnicodeString::from_uchar(sqlite3_column_text(stmt, col));
     } else {
-        return std::optional<std::string>();
+        return std::optional<UnicodeString>();
     }
 }
 
@@ -41,50 +40,36 @@ std::optional<int> get_optional_column_int(sqlite3_stmt* stmt, int col) {
     }
 }
 
-std::string get_column_string(sqlite3_stmt* stmt, int col) {
-    const unsigned char* unsigned_chars = sqlite3_column_text(stmt, col);
-    /*
-     * This app stores text as UTF8-encoded `std::string` objects (that is, a wrapped `char*`) because that's what
-     * TurboVision expects. However, SQLite supplies text as a UTF8-encoded `unsigned char*`. In C++ `char` might
-     * be the same as `unsigned char`, or it might not be. So, we have to convert the text here.
-     *
-     * While SQLite and TurboVision disagree on the C++ type, they both use UTF8. Therefore, they actually agree on
-     * the underlying bit pattern of the data. And, this app doesn't care one way or the other because we never
-     * INTERPRET the text data. We just store it for a little while, then pass it to TurboVision.
-     *
-     * Therefore, a reinterpret_cast is fine here. We keep the same underlying bit pattern, and change the C++ type.
-     */
-    const char* bare_chars = reinterpret_cast<const char*>(unsigned_chars);
-    return std::string(bare_chars);
+UnicodeString get_column_ustring(sqlite3_stmt* stmt, int col) {
+    return UnicodeString::from_uchar(sqlite3_column_text(stmt, col));
 }
 
 DBBand extract_band(sqlite3_stmt* stmt) {
-    DBBand bandData;
-    bandData.id = sqlite3_column_int(stmt, 0);
-    bandData.name = get_column_string(stmt, 1);
-    bandData.path = get_column_string(stmt, 2);
-    return bandData;
+    return DBBand(
+        sqlite3_column_int(stmt, 0),
+        get_column_ustring(stmt, 1),
+        get_column_ustring(stmt, 2));
 }
 
 DBAlbum extract_album(sqlite3_stmt* stmt) {
     DBAlbum albumData;
     albumData.id = sqlite3_column_int(stmt, 0);
-    albumData.name = get_column_string(stmt, 1);
-    albumData.path = get_column_string(stmt, 2);
+    albumData.name = get_column_ustring(stmt, 1);
+    albumData.path = get_column_ustring(stmt, 2);
     albumData.bandId = sqlite3_column_int(stmt, 3);
-    albumData.year = get_optional_column_string(stmt, 4);
+    albumData.year = get_optional_column_ustring(stmt, 4);
     return albumData;
 }
 
 DBSong extract_song(sqlite3_stmt* stmt) {
     DBSong songData;
     songData.id = sqlite3_column_int(stmt, 0);
-    songData.name = get_column_string(stmt, 1);
-    songData.path = get_column_string(stmt, 2);
+    songData.name = get_column_ustring(stmt, 1);
+    songData.path = get_column_ustring(stmt, 2);
     songData.bandId = sqlite3_column_int(stmt, 3);
     songData.albumId = get_optional_column_int(stmt, 4);
     songData.trackIndex = get_optional_column_int(stmt, 5);
-    songData.year = get_optional_column_string(stmt, 6);
+    songData.year = get_optional_column_ustring(stmt, 6);
     return songData;
 }
 

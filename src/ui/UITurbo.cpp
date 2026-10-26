@@ -89,11 +89,8 @@ class PlayPauseButton : public TButton {
         }
 };
 
-/*
- * Alas, C++ does not have a standard way to build a string out of repeated CHARACTERS (just repeated BYTES). This utility function handles repeating any string (including 1-character strings)
- */
-std::string repeated_string(const std::string& strToRepeat, std::size_t count) {
-    std::string result;
+UnicodeString repeated_string(const UnicodeString& strToRepeat, std::size_t count) {
+    UnicodeString result;
     for (auto i = 0; i < count; ++i) {
         result += strToRepeat;
     }
@@ -111,8 +108,8 @@ class BufferBuilder {
             this->style = style;
         }
 
-        void addFullString(const std::string& strToAdd) {
-            position += buffer.moveStr(position, strToAdd, style);
+        void addFullString(const UnicodeString& strToAdd) {
+            position += buffer.moveStr(position, strToAdd.to_utf8_string(), style);
         }
 
         int getLength() {
@@ -122,15 +119,15 @@ class BufferBuilder {
 
 class ToggleSwitch: public TView {
     private:
-        std::string offText;
-        std::string onText;
+        UnicodeString offText;
+        UnicodeString onText;
         bool on = false;
     public:
         bool isEnabled = true;
-        ToggleSwitch(const TRect& r, const std::string& offText, const std::string& onText): TView(r), offText(offText), onText(onText) {
+        ToggleSwitch(const TRect& r, const UnicodeString& offText, const UnicodeString& onText): TView(r), offText(offText), onText(onText) {
             // The incoming strings can have more than one BYTE. But, they must only contain one CHARACTER (i.e. it must fit in one text cell)
-            assert(cstrlen(offText) == 1);
-            assert(cstrlen(onText) == 1);
+            assert(offText.glyph_length() == 1);
+            assert(onText.glyph_length() == 1);
         }
 
         void draw() {
@@ -146,20 +143,20 @@ class ToggleSwitch: public TView {
 
             // Any extra available space will mean a bigger slot
             auto slotWidth = max(1, availableWidth - minLength + 1);
-            auto slotString = repeated_string("─", slotWidth);
+            auto slotString = repeated_string("─"_us, slotWidth);
 
             TDrawBuffer buffer;
             BufferBuilder builder(buffer);
             builder.setStyle(style);
             builder.addFullString(offText);
             if (on) {
-                builder.addFullString(" ");
+                builder.addFullString(" "_us);
                 builder.addFullString(slotString);
-                builder.addFullString("▣ ");
+                builder.addFullString("▣ "_us);
             } else {
-                builder.addFullString(" ▣");
+                builder.addFullString(" ▣"_us);
                 builder.addFullString(slotString);
-                builder.addFullString(" ");
+                builder.addFullString(" "_us);
             }
             builder.addFullString(onText);
             writeLine(0, 0, builder.getLength(), 1, buffer);
@@ -188,7 +185,7 @@ class ToggleSwitch: public TView {
 class ShuffleSequentialToggle: public ToggleSwitch {
     std::shared_ptr<AudioController::API> api;
     public:
-        ShuffleSequentialToggle(const TRect& r, std::shared_ptr<AudioController::API> api) : ToggleSwitch(r, "→","⤨"), api(api) {}
+        ShuffleSequentialToggle(const TRect& r, std::shared_ptr<AudioController::API> api) : ToggleSwitch(r, "→"_us, "⤨"_us), api(api) {}
         void onUserToggle(bool isOn) {
             api->change_minor_mode(isOn ? SHUFFLE : SEQUENTIAL);
         }
@@ -196,10 +193,10 @@ class ShuffleSequentialToggle: public ToggleSwitch {
 
 
 class TextIndicator : public TView {
-        std::string text;
+        UnicodeString text;
         bool isLocked = false;
     public:
-        TextIndicator(const TRect& bounds, std::string_view initialText) : TView(bounds), text(initialText) {
+        TextIndicator(const TRect& bounds, const UnicodeString& initialText) : TView(bounds), text(initialText) {
             growMode = gfGrowHiX;
         }
 
@@ -211,7 +208,6 @@ class TextIndicator : public TView {
         }
 
         void draw() {
-
             const int normalTextPaletteIndex = 0x01;
             const int lockedTextPaletteIndex = 0x03;
             auto colorIndex = isLocked ? lockedTextPaletteIndex : normalTextPaletteIndex;
@@ -220,23 +216,19 @@ class TextIndicator : public TView {
             auto extent = getExtent();
             auto widgetWidth = extent.b.x - extent.a.x;
 
-            /*
-             * When calculating how to center our text, we care about the number of display characters in the string,
-             * not the number of bytes. (These can be two different numbers, of course, because it's not 1981 anymore)
-             *  cstrlen returns the width of the displayed text, as we desire
-             */
-            auto stringWidth = cstrlen(text);
+            std::string utf8String = text.to_utf8_string();
+            auto stringWidth = text.glyph_length();
 
             TDrawBuffer b;
             if (stringWidth >= widgetWidth) {
                 // Our text takes up the full width
-                b.moveStr(0, text, style, stringWidth);
+                b.moveStr(0, utf8String, style, stringWidth);
             } else {
                 // We need to add padding
                 auto leftPadLength = (widgetWidth - stringWidth) / 2;
                 auto padding = std::string(leftPadLength, ' ');
                 b.moveStr(0, padding, style);
-                b.moveStr(leftPadLength, text, style);
+                b.moveStr(leftPadLength, utf8String, style);
                 auto rightPadLength = widgetWidth - stringWidth - leftPadLength;
                 padding = std::string(rightPadLength, ' ');
                 b.moveStr(leftPadLength + stringWidth, padding, style);
@@ -245,7 +237,7 @@ class TextIndicator : public TView {
             writeLine(0, 0, widgetWidth, 1, b);
         };
 
-        void setText(const std::string& newText) {
+        void setText(const UnicodeString& newText) {
             text = newText;
             drawView();
         }
@@ -273,17 +265,17 @@ class ControlWindow : public TDialog {
 
             bandButton = new TButton(TRect(r.a.x+3, r.a.y+4, r.a.x+11, r.a.y+6), "🔒", cmBand, bfNormal);
             insert(bandButton);
-            bandLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+4, r.b.x-4, r.a.y+5), "band");
+            bandLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+4, r.b.x-4, r.a.y+5), "band"_us);
             insert(bandLabel);
 
-            yearLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+6, r.a.x+10, r.a.y+7), "year");
+            yearLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+6, r.a.x+10, r.a.y+7), "year"_us);
             insert(yearLabel);
-            songLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+6, r.b.x-4, r.a.y+7), "song");
+            songLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+6, r.b.x-4, r.a.y+7), "song"_us);
             insert(songLabel);
 
             albumButton = new TButton(TRect(r.a.x+3, r.a.y+8, r.a.x+11, r.a.y+10), "🔒", cmAlbum, bfNormal);
             insert(albumButton);
-            albumLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+8, r.b.x-4, r.a.y+9), "album");
+            albumLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+8, r.b.x-4, r.a.y+9), "album"_us);
             insert(albumLabel);
 
             playPauseButton = new PlayPauseButton(TRect(15, 12, 24, 14));
@@ -324,7 +316,7 @@ public:
         if (songInfo.albumInfo) {
             controlWindow->albumLabel->setText(songInfo.albumInfo->albumName);
         } else {
-            controlWindow->albumLabel->setText("<unknown>");
+            controlWindow->albumLabel->setText("<unknown>"_us);
         }
         if (songInfo.year) {
             controlWindow->yearLabel->setText(*songInfo.year);

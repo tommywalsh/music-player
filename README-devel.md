@@ -123,20 +123,21 @@ Announcements are handled like this:
 We want all of our strings to support Unicode. When strings enter/leave our code (to a library, to disk,
 whatever), we want them stored as UTF8-encoded Unicode.
 
-There are multiple effective ways of doing this. This app kinda doesn't care about the details, but two of our
-libraries do: SQLite and TurboVision.
+There are multiple effective ways of doing this, and two of our clients disagree on which is the right choice.
+   - SQLite uses `unsigned char*` with UTF8 encoding
+   - TurboVision uses `std::string` with UTF8 encoding
+(note that std::string is a wrapped `char *`, not a wrapped `unsigned char*`, and in C++ those are different types)
 
-Sadly, these two libraries disagree on how to do this:
- - SQLite gives us text as `unsigned char*`
- - TurboVision expects text as `std::string`, which is a wrapped `char*`.
+One very very very common bug-producing mistake when dealing with text is confusing three different concepts, all of
+which are sometimes called "characters":
+  - The bytes used to represent the string (in memory, or on storage)
+  - The Unicode codepoints that comprise the string
+  - The visible glyphs that are used to display the string
 
-Either strategy works, but they are not the same thing.  That's because C++ specifies that `char`, `signed char` and
-`unsigned char` are three different types. It's implementation-defined whether `char` will be signed or not.
+We want to avoid such bugs so we use a custom `UnicodeString` class whose API is designed to force the programmer to
+make a conscious choice about which of those three types of "character" is the correct one.
 
-So, we are going to have to convert between the two schemes somewhere in between the SQLite boundary and the
-TurboVision boundary.
-
-SQLite has probably made the better choice here. However, TurboVision text is used/accessed/modified quite often,
-whereas we only pull in text from the database occasionally. Therefore, this app uses the TurboVision scheme
-(a `std::string`) internally. When we pull in SQLite-style text data from the database, we immediately convert it to
-TurboVision-style text.
+Generally speaking, we read from SQLite, and write to Turbovision. So the standard text lifecycle is:
+  - Immediately after reading text from SQLite, we convert the `unsigned char*` to a `UnicodeString`.
+  - Whenever our code interacts with the text, we always use the `UnicodeString`.
+  - Just before writing to TurboVision, we convert the `UnicodeString` to a `std::string`.
