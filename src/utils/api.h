@@ -5,6 +5,7 @@
 #include <memory>
 #include <mutex>
 #include <fstream>
+#include <vector>
 #include <optional>
 #include <string>
 
@@ -112,10 +113,13 @@ class UnicodeString {
         ~UnicodeString();
         static UnicodeString from_uchar(const unsigned char* bytes);
         static UnicodeString from_char(const char* bytes);
+        static UnicodeString from_utf8_string(const std::string& utf8String);
         std::string to_utf8_string() const;
         std::size_t byte_length() const;
         std::size_t codepoint_length() const;
         std::size_t glyph_length() const;
+
+        std::vector<UnicodeString> split_on_codepoint(uint32_t codepoint);
 
         void operator += (const UnicodeString& other);
         friend UnicodeString operator + (UnicodeString lhs, const UnicodeString& rhs);

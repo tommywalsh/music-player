@@ -17,7 +17,7 @@
  *   - Change X when making incompatible changes
  *       (e.g. changing the name of an existing table)
  */
-const char* DB_FILENAME="mcotp-0.1.0.sqlite";
+const char* DB_FILENAME="mcotp-0.2.0.sqlite";
 
 const std::string BASE_BAND_SELECT = "SELECT id, name, path FROM Band ";
 const std::string BASE_ALBUM_SELECT = "SELECT id, name, path, bandId, year FROM Album ";
@@ -74,11 +74,11 @@ DBSong extract_song(sqlite3_stmt* stmt) {
 }
 
 
-
 void SelectQuery::prepare(sqlite3* cx) {
     assert(stmt == nullptr);
     std::string queryText = get_query_text();
-    sqlite3_prepare_v2(cx, queryText.c_str(), -1, &stmt, nullptr);
+    auto result = sqlite3_prepare_v2(cx, queryText.c_str(), -1, &stmt, nullptr);
+    //assert(result == SQLITE_OK);
 }
 
 void SelectQuery::run(sqlite3* cx) {
@@ -98,8 +98,6 @@ void SelectQuery::dispose() {
         sqlite3_finalize(stmt);
     }
 }
-
-
 
 bool SingleBandQuery::process_row(sqlite3_stmt *stmt) {
     band = extract_band(stmt);
@@ -197,6 +195,30 @@ bool OrderedSongsForBandQuery::process_row(sqlite3_stmt* stmt) {
 }
 
 
+bool LocationQuery::process_row(sqlite3_stmt* stmt) {
+    locationId = sqlite3_column_int(stmt, 0);
+    return false;
+}
+
+std::string RootLocationQuery::get_query_text() {
+    return "SELECT id FROM Location WHERE name = ? and parentId IS NULL";
+}
+
+void RootLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
+    sqlite3_bind_text(stmt, 1, name.c_str(), -1, nullptr);
+    locationId = std::optional<int>();
+}
+
+std::string ChildLocationQuery::get_query_text() {
+    return "SELECT id FROM Location WHERE name = ? AND parentId = ?";
+}
+
+void ChildLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
+    sqlite3_bind_text(stmt, 1, name.c_str(), -1, nullptr);
+    sqlite3_bind_int(stmt, 2, parentId);
+    locationId = std::optional<int>();
+}
+
 Database::Database(const std::string& file, bool allowWriting) {
     int flags = allowWriting ? (SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE) : SQLITE_OPEN_READONLY;
     auto result = sqlite3_open_v2(file.c_str(), &cx, flags, nullptr);
@@ -212,11 +234,9 @@ bool Database::is_connected() {
 }
 
 MusicDatabase::MusicDatabase(bool allowWriting): Database(DB_FILENAME, allowWriting) {
-    initialize_statements();
 }
 
 MusicDatabase::MusicDatabase() : Database(DB_FILENAME, false) {
-    initialize_statements();
 }
 
 MusicDatabase::~MusicDatabase() {
@@ -236,6 +256,8 @@ void MusicDatabase::initialize_statements() {
     allQueries.push_back(&randomSongForYearQuery);
     allQueries.push_back(&orderedSongsForAlbumQuery);
     allQueries.push_back(&orderedSongsForBandQuery);
+    allQueries.push_back(&rootLocationQuery);
+    allQueries.push_back(&childLocationQuery);
     for (auto q: allQueries) {
         q->prepare(cx);
     }
@@ -298,7 +320,33 @@ std::vector<DBSong> MusicDatabase::get_ordered_songs_for_band(int bandId) {
     return orderedSongsForBandQuery.get_songs();
 }
 
-WritableMusicDatabase::WritableMusicDatabase() : MusicDatabase(true) {}
+std::optional<int> MusicDatabase::get_root_location_id(std::string name) {
+    rootLocationQuery.set_name(name);
+    rootLocationQuery.run(cx);
+    return rootLocationQuery.get_id();
+}
+
+std::optional<int> MusicDatabase::get_child_location_id(std::string name, int parentId) {
+    childLocationQuery.set_params(name, parentId);
+    childLocationQuery.run(cx);
+    return childLocationQuery.get_id();
+}
+
+std::optional<int> MusicDatabase::get_location_id(std::string name, std::optional<int> parentId) {
+    if (parentId) {
+        return get_child_location_id(name, *parentId);
+    } else {
+        return get_root_location_id(name);
+    }
+}
+
+ReadOnlyMusicDatabase::ReadOnlyMusicDatabase(): MusicDatabase(false) {
+    initialize_statements();
+};
+
+WritableMusicDatabase::WritableMusicDatabase() : MusicDatabase(true) {
+    initialize();
+}
 
 WritableMusicDatabase::~WritableMusicDatabase() {
     sqlite3_finalize(createBandStmt);
@@ -353,20 +401,55 @@ int WritableMusicDatabase::add_song(const std::string& path, const std::string& 
     return sqlite3_last_insert_rowid(cx);
 }
 
+void WritableMusicDatabase::add_warning(const std::string& path, const std::string& warning) {
+    sqlite3_bind_text(createWarningStmt, 1, path.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(createWarningStmt, 2, warning.c_str(), -1, SQLITE_STATIC);
+    sqlite3_step(createWarningStmt);
+    sqlite3_reset(createWarningStmt);
+}
+
+int WritableMusicDatabase::add_location(const std::string& name, std::optional<int> parentLocation) {
+    sqlite3_reset(createLocationStmt);
+    sqlite3_clear_bindings(createLocationStmt);
+
+    sqlite3_bind_text(createLocationStmt, 1, name.c_str(), -1, SQLITE_STATIC);
+    if (parentLocation) {
+        sqlite3_bind_int(createLocationStmt, 2, *parentLocation);
+    }
+
+    sqlite3_step(createLocationStmt);
+    return sqlite3_last_insert_rowid(cx);
+}
+
+void WritableMusicDatabase::add_band_location(int bandId, int locationId) {
+    sqlite3_reset(createBandLocationStmt);
+    sqlite3_clear_bindings(createBandLocationStmt);
+    sqlite3_bind_int(createBandLocationStmt, 1, bandId);
+    sqlite3_bind_int(createBandLocationStmt, 2, locationId);
+    sqlite3_step(createBandLocationStmt);
+}
 
 void WritableMusicDatabase::initialize() {
     // TODO: Add a database version?
     const std::vector<std::string> commands {
         "CREATE TABLE Band (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, sortName VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL)",
         "CREATE TABLE Album (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL, year VARCHAR(255), bandId INTEGER NOT NULL, FOREIGN KEY(bandId) REFERENCES Band(id))",
-        "CREATE TABLE Song (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL, year TEXT, bandId INTEGER NOT NULL, albumId INTEGER, trackIndex INTEGER, FOREIGN KEY(bandId) REFERENCES Band(id), FOREIGN KEY(albumId) REFERENCES Album(id));"
+        "CREATE TABLE Song (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, path VARCHAR(255) NOT NULL, year TEXT, bandId INTEGER NOT NULL, albumId INTEGER, trackIndex INTEGER, FOREIGN KEY(bandId) REFERENCES Band(id), FOREIGN KEY(albumId) REFERENCES Album(id));",
+        "CREATE TABLE Warning (path VARCHAR(255) NOT NULL, warning VARCHAR(255) NOT NULL);",
+        "CREATE TABLE Location (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name VARCHAR(255) NOT NULL, parentId INTEGER, FOREIGN KEY(parentId) REFERENCES Location(id))",
+        "CREATE TABLE BandLocation (bandId INTEGER NOT NULL, locationId INTEGER NOT NULL, FOREIGN KEY(bandId) REFERENCES Band(id), FOREIGN KEY(locationId) REFERENCES Location(id))"
     };
 
     for (auto command: commands) {
         sqlite3_exec(cx, command.c_str(), nullptr, nullptr, nullptr);
     }
 
+    MusicDatabase::initialize_statements();
+
     sqlite3_prepare_v2(cx, "INSERT INTO Band VALUES (NULL, ?, ?, ?)", -1, &createBandStmt, nullptr);
     sqlite3_prepare_v2(cx, "INSERT INTO Album VALUES (NULL, ?, ?, ?, ?)", -1, &createAlbumStmt, nullptr);
     sqlite3_prepare_v2(cx, "INSERT INTO Song VALUES (NULL, ?, ?, ?, ?, ?, ?)", -1, &createSongStmt, nullptr);
+    sqlite3_prepare_v2(cx, "INSERT INTO Warning VALUES (?, ?)", -1, &createWarningStmt, nullptr);
+    sqlite3_prepare_v2(cx, "INSERT INTO Location VALUES (NULL, ?, ?)", -1, &createLocationStmt, nullptr);
+    sqlite3_prepare_v2(cx, "INSERT INTO BandLocation VALUES (?, ?)", -1, &createBandLocationStmt, nullptr);
 }

@@ -57,6 +57,33 @@ class SelectQuery {
         virtual bool process_row(sqlite3_stmt* stmt) = 0;
 };
 
+class LocationQuery: public SelectQuery {
+    protected:
+        std::optional<int> locationId;
+        std::string name;
+    public:
+        void set_name(const std::string& name) { this->name = name; }
+        virtual bool process_row(sqlite3_stmt* stmt);
+        std::optional<int> get_id() {return locationId;}
+};
+
+class RootLocationQuery: public LocationQuery {
+    public:
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+class ChildLocationQuery: public LocationQuery {
+        int parentId;
+    public:
+        void set_params(const std::string& name, int parentId) {
+            this->name = name;
+            this->parentId = parentId;
+        }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
 class SingleSongQuery : public SelectQuery {
     private:
         DBSong song;
@@ -190,11 +217,13 @@ class MusicDatabase : public Database {
         RandomSongForYearQuery randomSongForYearQuery;
         OrderedSongsForAlbumQuery orderedSongsForAlbumQuery;
         OrderedSongsForBandQuery orderedSongsForBandQuery;
+        RootLocationQuery rootLocationQuery;
+        ChildLocationQuery childLocationQuery;
         std::vector<SelectQuery*> allQueries;
-        void initialize_statements();
 
     protected:
         MusicDatabase(bool allowWriting);
+        void initialize_statements();
     public:
         MusicDatabase();
         ~MusicDatabase();
@@ -214,6 +243,15 @@ class MusicDatabase : public Database {
         std::vector<DBSong> get_ordered_songs_for_album(int albumId);
 
         DBSong get_random_song_for_year(int year);
+
+        std::optional<int> get_location_id(std::string name, std::optional<int> parentId);
+        std::optional<int> get_root_location_id(std::string name);
+        std::optional<int> get_child_location_id(std::string name, int parentId);
+};
+
+class ReadOnlyMusicDatabase : public MusicDatabase {
+    public:
+        ReadOnlyMusicDatabase();
 };
 
 class WritableMusicDatabase : public MusicDatabase {
@@ -221,6 +259,10 @@ class WritableMusicDatabase : public MusicDatabase {
         sqlite3_stmt* createBandStmt;
         sqlite3_stmt* createAlbumStmt;
         sqlite3_stmt* createSongStmt;
+        sqlite3_stmt* createWarningStmt;
+        sqlite3_stmt* createLocationStmt;
+        sqlite3_stmt* createBandLocationStmt;
+
     public:
         WritableMusicDatabase();
         ~WritableMusicDatabase();
@@ -234,4 +276,9 @@ class WritableMusicDatabase : public MusicDatabase {
 
         int add_song(const std::string& path, const std::string& name, int bandId, std::optional<int> albumId, std::optional<int> trackIndex, std::optional<std::string> year);
 
+        int add_location(const std::string& name, std::optional<int> parentLocation);
+
+        void add_band_location(int bandId, int locationId);
+
+        void add_warning(const std::string& path, const std::string& warning);
 };

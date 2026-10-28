@@ -88,6 +88,21 @@ std::size_t UnicodeString::glyph_length() const {
     return w;
 }
 
+std::vector<UnicodeString> UnicodeString::split_on_codepoint(uint32_t codepoint) {
+    std::vector<UnicodeString> allStrings;
+    UnicodeString thisString;
+    for (auto other : impl->codepoints) {
+        if (codepoint == other) {
+            allStrings.push_back(thisString);
+            thisString = UnicodeString();
+        } else {
+            thisString.impl->codepoints.push_back(other);
+        }
+    }
+    allStrings.push_back(thisString);
+    return allStrings;
+}
+
 char uchar_to_char(unsigned char c) {
     // Although "char" and "unsigned char" are different C++ types, the underlying bit pattern for UTF8 is identical
     // Thus, a reinterpret_cast is safe here
@@ -164,6 +179,11 @@ UnicodeString UnicodeString::from_char(const char* bytes) {
     codepoints_from_char_ptr(str.impl->codepoints, bytes);
     return str;
 }
+
+UnicodeString UnicodeString::from_utf8_string(const std::string& utf8String) {
+    return from_char(utf8String.c_str());
+}
+
 
 
 UnicodeString::UnicodeString(const UnicodeString& other) : impl(std::make_unique<UnicodeStringImpl>()) {

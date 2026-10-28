@@ -9,6 +9,8 @@
 MusicCollection::MusicCollection() {
     // We always begin with a read-only database connection.
     // We might need to make another connection later, if we need to build it from scratch.
+
+    // TODO: Probably we just want to check for database existence?
     db = std::make_shared<MusicDatabase>();
 }
 
@@ -19,9 +21,6 @@ bool MusicCollection::is_initialized() {
 void scan_files_into_new_database() {
     WritableMusicDatabase wdb;
     assert(wdb.is_connected());
-
-    wdb.initialize();
-
     scan_mcotp(&wdb);
 }
 
@@ -31,7 +30,7 @@ void MusicCollection::initialize() {
     scan_files_into_new_database();
 
     // Now, we have a database to connect to, so swap in a new connection
-    db = std::make_shared<MusicDatabase>();
+    db = std::make_shared<ReadOnlyMusicDatabase>();
     assert(db->is_connected());
 }
 

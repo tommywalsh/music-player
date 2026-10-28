@@ -2,6 +2,21 @@
   - Plus a "ready" signal that kicks things off once a database appears
   - Maybe even a progress meter?
 
+- geography
+
+- break out scanner into separate app?
+- modularize scanner?
+   - user- or developer-provided shell commands to scan collection:
+      - get_all_band_ids
+      - get_band_data(band_id)
+      - get_album_ids_for_band(band_id)
+      - get_loose_song_ids_for_band(band_id)
+      - get_album_data(album_id)
+      - get_song_ids_for_album(album_id)
+      - get_song_data(song_id)
+
+- save database (and user settings?) to "standard" location
+
 - Maybe add support for multiple collections?
 
 - Investigate adding dbus signals when reacting to announcements

@@ -114,6 +114,29 @@ std::optional<json> read_metadata(const std::filesystem::path& parentDir) {
     return std::optional<json>();
 }
 
+void process_band_location(WritableMusicDatabase* db, int bandId, const std::string& locationSpec) {
+    // Look up full spec -> if exists, add band then return
+    // Break up spec into parts
+    // Look for most-specific part that does exist
+    // If none exists, then add all from top
+    // If so, then add any non-existing ones
+    auto fullLocation = UnicodeString::from_utf8_string(locationSpec);
+    auto parts = fullLocation.split_on_codepoint('/');
+    std::optional<int> parentId;
+    for (auto part : parts) {
+        auto maybeId = db->get_location_id(part.to_utf8_string(), parentId);
+        if (!maybeId) {
+            maybeId = db->add_location(part.to_utf8_string(), parentId);
+            log() << "Adding location " << *maybeId << ": " << part.to_utf8_string()  << "\n";
+        } else {
+            log() << "Location " << *maybeId << " already in DB: " << part.to_utf8_string() << "\n";
+        }
+        assert(maybeId);
+        db->add_band_location(bandId, *maybeId);
+        parentId = maybeId;
+    }
+}
+
 void process_band_dir(WritableMusicDatabase* db, const std::filesystem::directory_entry& bandDir) {
 
     auto bandName = bandDir.path().stem().string();
@@ -125,11 +148,29 @@ void process_band_dir(WritableMusicDatabase* db, const std::filesystem::director
         if (metadata.contains("name")) {
             bandName = metadata["name"];
         }
-        log() << *maybeMetadata << "\n";
+    } else {
+        db->add_warning(bandDir.path().string(), "No metadata file");
     }
 
     auto bandId = db->add_band(bandDir.path().string(), bandName, bandDir.path().stem().string());
-    // TODO: process metadata file
+
+    if (maybeMetadata) {
+        auto metadata = *maybeMetadata;
+        if (metadata.contains("location")) {
+            auto locationSpec = metadata["location"];
+            if (locationSpec.type() == json::value_t::string) {
+                process_band_location(db, bandId, locationSpec);
+            } else {
+                assert (locationSpec.type() == json::value_t::array);
+                for (auto location : locationSpec) {
+                    process_band_location(db, bandId, location);
+                }
+            }
+        } else {
+            db->add_warning(bandDir.path().string(), "No location provided");
+        }
+    }
+
     for (auto const& dir_entry : std::filesystem::directory_iterator{bandDir.path()}) {
         if (is_album_dir(dir_entry)) {
             process_album_dir(db, dir_entry, bandId);
