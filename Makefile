@@ -1,6 +1,6 @@
 # Settings that might need to be changed periodically
 APP_NAME := music-player
-MODULES := audio collection ipc ui utils
+MODULES := audio collection database ipc ui utils
 CXX_SETTINGS := --std=c++20 -g
 
 # Any module-specific rules should be set in that module's Makefile.portion
@@ -12,7 +12,7 @@ CXX_SETTINGS := --std=c++20 -g
 
 .PHONY: api all clean
 
-all: $(APP_NAME)
+all: $(APP_NAME) $(SCANNER_NAME)
 
 
 API_FILES := $(patsubst %, api/%.h, $(MODULES))
@@ -47,13 +47,13 @@ api: $(API_FILES)
 api/%.h: src/%/api.h
 	cp $< $@
 
-
-# For now, we only have one source file in src/application. Just hardcode it instead of making generic build rules
-build/main.o: src/application/main.cpp $(API_FILES)
-	$(CXX) $(CXX_SETTINGS) -I api -c $< -o $@
-
-
 SYSTEM_LINK_OPTIONS := $(patsubst %, -l%, $(SYSTEM_LIBS))
 
-$(APP_NAME): build/main.o $(MODULE_LIBS)
+
+# For now, we only have limited source files in applications. Just hardcode them instead of making generic build rules
+build/$(APP_NAME)/main.o: src/applications/player/main.cpp $(API_FILES)
+	mkdir -p build/$(APP_NAME)
+	$(CXX) $(CXX_SETTINGS) -I api -c $< -o $@
+
+$(APP_NAME): build/$(APP_NAME)/main.o $(MODULE_LIBS)
 	$(CXX) $(CXX_SETTINGS) $< $(MODULE_LIBS) $(EXTRA_LINK_OPTIONS) $(SYSTEM_LINK_OPTIONS) -o $@

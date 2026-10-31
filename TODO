@@ -1,23 +1,11 @@
-- Make an "uninitialized" mode, which can be used at startup if there is no database.
-  - Plus a "ready" signal that kicks things off once a database appears
-  - Maybe even a progress meter?
+- convert everything to UnicodeString!
 
 - geography
-
-- break out scanner into separate app?
-- modularize scanner?
-   - user- or developer-provided shell commands to scan collection:
-      - get_all_band_ids
-      - get_band_data(band_id)
-      - get_album_ids_for_band(band_id)
-      - get_loose_song_ids_for_band(band_id)
-      - get_album_data(album_id)
-      - get_song_ids_for_album(album_id)
-      - get_song_data(song_id)
-
-- save database (and user settings?) to "standard" location
-
-- Maybe add support for multiple collections?
+  - prune (or otherwise limit) locations with only 1 band
+  - Announce geography when loading song into player
+  - Show geography on UI (if available)
+  - Dispatch geography lock request on user request
+  - Create and use geography-based song provider
 
 - Investigate adding dbus signals when reacting to announcements
 

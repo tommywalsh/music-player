@@ -1,8 +1,8 @@
 build
 3p
 api
-app*
 music-player
+scan-mcotp
 runlog.txt
 *.sqlite
 Makefile.modules

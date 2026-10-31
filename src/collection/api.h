@@ -5,6 +5,7 @@
 #include <string>
 #include <optional>
 #include <vector>
+#include <filesystem>
 
 struct AlbumSongInfo {
     UnicodeString albumName;
@@ -28,7 +29,7 @@ class MusicCollection {
     std::shared_ptr<MusicDatabase> db = nullptr;
 
     public:
-        MusicCollection();
+        MusicCollection(const std::filesystem::path& dbFile);
 
         SongInfo get_random_song();
         SongInfo get_random_song_for_band(int bandId);

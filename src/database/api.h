@@ -1,0 +1,81 @@
+#pragma once
+
+#include "utils.h"
+
+#include <string>
+#include <optional>
+#include <vector>
+#include <filesystem>
+#include <memory>
+
+class sqlite3;
+
+class Database {
+    protected:
+        sqlite3* cx;
+        bool opened;
+    public:
+        Database(const std::filesystem::path& file);
+        ~Database();
+        bool is_connected();
+};
+
+struct DBBand {
+    int id;
+    UnicodeString name;
+    UnicodeString sortName;
+    DBBand() = default;
+    DBBand(int id, const UnicodeString& name, const UnicodeString& sortName) : id(id), name(name), sortName(sortName) {}
+    DBBand(const DBBand& other) = default;
+};
+
+struct DBAlbum {
+    int id;
+    UnicodeString name;
+    int bandId;
+    std::optional<UnicodeString> year;
+};
+
+struct DBSong {
+    int id;
+    UnicodeString name;
+    UnicodeString path;
+    std::optional<UnicodeString> year;
+    int bandId;
+    std::optional<int> albumId;
+    std::optional<int> trackIndex;
+};
+
+
+
+class MusicDatabaseImpl;
+class MusicDatabase : public Database {
+    private:
+        std::unique_ptr<MusicDatabaseImpl> impl;
+        bool valid;
+    public:
+        MusicDatabase(const std::filesystem::path& file);
+        ~MusicDatabase();
+
+        bool is_valid() { return valid; }
+
+        DBBand get_band(int bandId);
+        DBBand get_random_band();
+
+        DBAlbum get_album(int albumId);
+        DBAlbum get_random_album();
+
+        DBSong get_random_song_from_entire_database();
+
+        DBSong get_random_song_for_band(int bandId);
+        std::vector<DBSong> get_ordered_songs_for_band(int bandId);
+
+        DBSong get_random_song_for_album(int albumId);
+        std::vector<DBSong> get_ordered_songs_for_album(int albumId);
+
+        DBSong get_random_song_for_year(int year);
+
+        std::optional<int> get_location_id(std::string name, std::optional<int> parentId);
+        std::optional<int> get_root_location_id(std::string name);
+        std::optional<int> get_child_location_id(std::string name, int parentId);
+};

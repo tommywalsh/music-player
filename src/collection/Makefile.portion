@@ -1,3 +1,2 @@
-DEPS := utils
+DEPS := utils database
 INCLUDES := -I 3p
-SYSTEM_LIBS := sqlite3
