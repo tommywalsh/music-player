@@ -1,6 +1,9 @@
 #include "UITurbo.h"
-#include "ui.h"
-#include "utils.h"
+#include "Button.h"
+#include "Commands.h"
+#include "Label.h"
+#include "Toggle.h"
+#include "Window.h"
 
 #include <cstring>
 #include <cassert>
@@ -8,32 +11,24 @@
 #include <vector>
 
 #define Uses_TApplication
-#define Uses_TButton
 #define Uses_TColorAttr
 #define Uses_TDeskTop
 #define Uses_TDialog
-#define Uses_TDrawBuffer
 #define Uses_TEvent
+#define Uses_THistory
+#define Uses_TInputLine
 #define Uses_TKeys
 #define Uses_TLabel
 #define Uses_TMenuBar
 #define Uses_TMenuItem
 #define Uses_TRect
+#define Uses_TScrollBar
 #define Uses_TStatusDef
 #define Uses_TStatusItem
 #define Uses_TStatusLine
 #define Uses_TSubMenu
 #define Uses_TWindow
 #include <tvision/tv.h>
-
-const int cmPlayPause = 100;
-const int cmNextSong = 101;
-const int cmFull = 111;
-const int cmBand = 112;
-const int cmAlbum = 113;
-const int cmYear = 114;
-
-const int cmUpdatePlayMode = 130;
 
 
 class UIApplication;
@@ -71,224 +66,6 @@ std::vector<std::shared_ptr<MessageProcessor>> get_pending_updates() {
     return updates;
 }
 
-class PlayPauseButton : public TButton {
-        bool isPlaying;
-        constexpr static const char* playingString = "⏸";
-        constexpr static const char* pausedString = "▶";
-        static const char* displayString(bool isPlaying) { return isPlaying ? playingString : pausedString; }
-    public:
-        // TODO: init this with real shared data
-        PlayPauseButton(const TRect& r, bool alreadyPlaying = false):
-            TButton(r, displayString(alreadyPlaying), cmPlayPause, bfNormal),
-            isPlaying(alreadyPlaying) {}
-
-        void updateMode(bool currentlyPlaying) {
-            isPlaying = currentlyPlaying;
-            title = displayString(isPlaying);
-            drawView();
-        }
-};
-
-UnicodeString repeated_string(const UnicodeString& strToRepeat, std::size_t count) {
-    UnicodeString result;
-    for (auto i = 0; i < count; ++i) {
-        result += strToRepeat;
-    }
-    return result;
-}
-
-class BufferBuilder {
-        TDrawBuffer& buffer;
-        TColorAttr style;
-        int position = 0;
-    public:
-        BufferBuilder(TDrawBuffer& buffer): buffer(buffer) {}
-
-        void setStyle(const TColorAttr& style) {
-            this->style = style;
-        }
-
-        void addFullString(const UnicodeString& strToAdd) {
-            position += buffer.moveStr(position, strToAdd.to_utf8_string(), style);
-        }
-
-        int getLength() {
-            return position;
-        }
-};
-
-class ToggleSwitch: public TView {
-    private:
-        UnicodeString offText;
-        UnicodeString onText;
-        bool on = false;
-    public:
-        bool isEnabled = true;
-        ToggleSwitch(const TRect& r, const UnicodeString& offText, const UnicodeString& onText): TView(r), offText(offText), onText(onText) {
-            // The incoming strings can have more than one BYTE. But, they must only contain one CHARACTER (i.e. it must fit in one text cell)
-            assert(offText.glyph_length() == 1);
-            assert(onText.glyph_length() == 1);
-        }
-
-        void draw() {
-            const int normalTextPaletteIndex = 0x01;
-            const int disabledTextPaletteIndex = 0x02;
-            auto style = mapColor(isEnabled ? normalTextPaletteIndex : disabledTextPaletteIndex);
-
-            // This is meant to look like a small knob that slides in a horizontal slot
-            // offtext + space + button + slot + space + onText
-            const int minLength = 1 + 1 + 1 + 2 + 1 + 1;
-            auto extent = getExtent();
-            auto availableWidth = extent.b.x - extent.a.x + 1;
-
-            // Any extra available space will mean a bigger slot
-            auto slotWidth = max(1, availableWidth - minLength + 1);
-            auto slotString = repeated_string("─"_us, slotWidth);
-
-            TDrawBuffer buffer;
-            BufferBuilder builder(buffer);
-            builder.setStyle(style);
-            builder.addFullString(offText);
-            if (on) {
-                builder.addFullString(" "_us);
-                builder.addFullString(slotString);
-                builder.addFullString("▣ "_us);
-            } else {
-                builder.addFullString(" ▣"_us);
-                builder.addFullString(slotString);
-                builder.addFullString(" "_us);
-            }
-            builder.addFullString(onText);
-            writeLine(0, 0, builder.getLength(), 1, buffer);
-        }
-
-        void handleEvent(TEvent& event) {
-            TView::handleEvent(event);
-            if (isEnabled && event.what == evMouseDown) {
-                onUserToggle(!on);
-            }
-            drawView();
-        }
-
-        void setOn(bool newOn) {
-            on = newOn;
-            drawView();
-        }
-
-        void setEnabled(bool enabled) {
-            isEnabled = enabled;
-        }
-
-        virtual void onUserToggle(bool isOn) = 0;
-};
-
-class ShuffleSequentialToggle: public ToggleSwitch {
-    std::shared_ptr<AudioController::API> api;
-    public:
-        ShuffleSequentialToggle(const TRect& r, std::shared_ptr<AudioController::API> api) : ToggleSwitch(r, "→"_us, "⤨"_us), api(api) {}
-        void onUserToggle(bool isOn) {
-            api->change_minor_mode(isOn ? SHUFFLE : SEQUENTIAL);
-        }
-};
-
-
-class TextIndicator : public TView {
-        UnicodeString text;
-        bool isLocked = false;
-    public:
-        TextIndicator(const TRect& bounds, const UnicodeString& initialText) : TView(bounds), text(initialText) {
-            growMode = gfGrowHiX;
-        }
-
-        void setLocked(bool locked) {
-            if (locked != isLocked) {
-                isLocked = locked;
-                drawView();
-            }
-        }
-
-        void draw() {
-            const int normalTextPaletteIndex = 0x01;
-            const int lockedTextPaletteIndex = 0x03;
-            auto colorIndex = isLocked ? lockedTextPaletteIndex : normalTextPaletteIndex;
-            auto style = reverseAttribute(mapColor(colorIndex));
-
-            auto extent = getExtent();
-            auto widgetWidth = extent.b.x - extent.a.x;
-
-            std::string utf8String = text.to_utf8_string();
-            auto stringWidth = text.glyph_length();
-
-            TDrawBuffer b;
-            if (stringWidth >= widgetWidth) {
-                // Our text takes up the full width
-                b.moveStr(0, utf8String, style, stringWidth);
-            } else {
-                // We need to add padding
-                auto leftPadLength = (widgetWidth - stringWidth) / 2;
-                auto padding = std::string(leftPadLength, ' ');
-                b.moveStr(0, padding, style);
-                b.moveStr(leftPadLength, utf8String, style);
-                auto rightPadLength = widgetWidth - stringWidth - leftPadLength;
-                padding = std::string(rightPadLength, ' ');
-                b.moveStr(leftPadLength + stringWidth, padding, style);
-            }
-
-            writeLine(0, 0, widgetWidth, 1, b);
-        };
-
-        void setText(const UnicodeString& newText) {
-            text = newText;
-            drawView();
-        }
-};
-
-class ControlWindow : public TDialog {
-    public:
-        PlayPauseButton* playPauseButton;
-
-        TButton* bandButton;
-        TextIndicator* bandLabel;
-
-        TextIndicator* yearLabel;
-        TextIndicator* songLabel;
-
-        TButton* albumButton;
-        TextIndicator* albumLabel;
-
-        ShuffleSequentialToggle* shuffleSwitch;
-
-        ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
-            TDialog(r, "Controls"), TWindowInit(&ControlWindow::initFrame) {
-            // TODO: Fix layout to look nicer
-            palette = dpBlueDialog;
-
-            bandButton = new TButton(TRect(r.a.x+3, r.a.y+4, r.a.x+11, r.a.y+6), "🔒", cmBand, bfNormal);
-            insert(bandButton);
-            bandLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+4, r.b.x-4, r.a.y+5), "band"_us);
-            insert(bandLabel);
-
-            yearLabel = new TextIndicator(TRect(r.a.x+4, r.a.y+6, r.a.x+10, r.a.y+7), "year"_us);
-            insert(yearLabel);
-            songLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+6, r.b.x-4, r.a.y+7), "song"_us);
-            insert(songLabel);
-
-            albumButton = new TButton(TRect(r.a.x+3, r.a.y+8, r.a.x+11, r.a.y+10), "🔒", cmAlbum, bfNormal);
-            insert(albumButton);
-            albumLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+8, r.b.x-4, r.a.y+9), "album"_us);
-            insert(albumLabel);
-
-            playPauseButton = new PlayPauseButton(TRect(15, 12, 24, 14));
-            insert(playPauseButton);
-            auto nextButton = new TButton(TRect(35, 12, 44, 14), "⏭", cmNextSong, bfNormal);
-            insert(nextButton);
-
-            shuffleSwitch = new ShuffleSequentialToggle(TRect(18, 15, 38, 16), api);
-            shuffleSwitch->setOn(true);
-            shuffleSwitch->setEnabled(false);
-            insert(shuffleSwitch);
-        }
-};
 
 
 class UIApplication : public TApplication
@@ -310,6 +87,7 @@ public:
     void updateIsPlaying(bool isPlaying) {
         controlWindow->playPauseButton->updateMode(isPlaying);
     }
+
     void updateSong(const SongInfo& songInfo) {
         controlWindow->bandLabel->setText(songInfo.bandName);
         controlWindow->songLabel->setText(songInfo.name);
@@ -321,7 +99,9 @@ public:
         if (songInfo.year) {
             controlWindow->yearLabel->setText(*songInfo.year);
         }
+        controlWindow->location->onSongChange(songInfo);
     }
+
     void updateMode(PlayMode mode) {
         currentMode = mode;
         switch (mode.major) {
@@ -346,6 +126,8 @@ public:
                 controlWindow->yearLabel->setLocked(true);
                 break;
         }
+
+        controlWindow->location->onModeChange(mode);
 
         switch (mode.minor) {
             case SHUFFLE:
@@ -423,6 +205,10 @@ void UIApplication::handleEvent( TEvent& event )
 
             case cmYear:
                 api->switch_provider((currentMode.major == YEAR) ? FULL : YEAR);
+                break;
+
+            case cmLockLocation:
+                api->switch_provider(ProviderRequest(LOCATION, event.message.infoLong));
                 break;
 
             default:
@@ -503,6 +289,11 @@ class NewSongProcessor : public MessageProcessor {
         NewSongProcessor(const SongInfo& info): songInfo(info) {}
         void process(UIApplication* app) {
             app->updateSong(songInfo);
+            log() << "UI reporting: ";
+            for (auto loc: songInfo.locationTrail) {
+                log() << loc.name.to_utf8_string() << " ";
+            }
+            log() << "\n";
         }
 };
 

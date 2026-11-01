@@ -55,7 +55,7 @@ class AudioPlayer {
         void request_end_loop();
         void request_toggle_play_pause();
         void request_next_song();
-        void request_major_mode_change(MajorMode mode);
+        void request_major_mode_change(ProviderRequest provider);
         void request_minor_mode_change(MinorMode mode);
 
         // These methods may not be called directly by other threads, although they may be called

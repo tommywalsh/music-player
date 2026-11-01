@@ -32,8 +32,8 @@ class AcApiImpl : public AudioController::API {
         AcApiImpl(std::shared_ptr<ConcurrentQueue> sharedQueue, std::shared_ptr<SharedStorage<AudioStatus>> sharedStatus):
             queue(sharedQueue), status(sharedStatus) {}
 
-        void switch_provider(MajorMode mode) {
-            queue->push(GenericMessage(CHANGE_MODE, mode));
+        void switch_provider(ProviderRequest provider) {
+            queue->push(GenericMessage(CHANGE_MODE, provider));
         }
 
         void change_minor_mode(MinorMode mode) {
@@ -104,7 +104,7 @@ void AudioController::main_loop(MusicCollection& collection) {
                 player.request_next_song();
                 break;
             case CHANGE_MODE:
-                player.request_major_mode_change(std::any_cast<MajorMode>(command.payload));
+                player.request_major_mode_change(std::any_cast<ProviderRequest>(command.payload));
                 break;
             case CHANGE_MINOR_MODE:
                 player.request_minor_mode_change(std::any_cast<MinorMode>(command.payload));

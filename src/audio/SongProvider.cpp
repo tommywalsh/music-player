@@ -55,6 +55,32 @@ class YearProvider: public SongProvider {
 };
 
 
+class LocationProvider: public SongProvider {
+    MusicCollection& collection;
+    SongInfo currentSong;
+    LocationInfo location;
+
+    public:
+        LocationProvider(MusicCollection& collection, int locationId): collection(collection) {
+            location = collection.get_location_with_id(locationId);
+            currentSong = collection.get_random_song_for_location(location.id);
+        }
+
+        virtual SongInfo current_song() {
+            return currentSong;
+        }
+
+        virtual bool advance() {
+            currentSong = collection.get_random_song_for_location(location.id);
+            return true;
+        }
+
+        virtual PlayMode get_play_mode() {
+            return(PlayMode(LOCATION, SHUFFLE, false, location));
+        }
+};
+
+
 class AlbumProvider: public SongProvider {
     MusicCollection& collection;
     std::vector<SongInfo> albumSongs;
@@ -194,4 +220,8 @@ std::shared_ptr<SongProvider> ProviderRepository::get_album_provider(int albumId
 
 std::shared_ptr<SongProvider> ProviderRepository::get_year_provider(int year) {
     return std::make_shared<YearProvider>(collection, year);
+}
+
+std::shared_ptr<SongProvider> ProviderRepository::get_location_provider(int locationId) {
+    return std::make_shared<LocationProvider>(collection, locationId);
 }

@@ -47,10 +47,14 @@ class MusicDatabaseImpl {
         RandomSongForBandQuery randomSongForBandQuery;
         RandomSongForAlbumQuery randomSongForAlbumQuery;
         RandomSongForYearQuery randomSongForYearQuery;
+        RandomSongForLocationQuery randomSongForLocationQuery;
         OrderedSongsForAlbumQuery orderedSongsForAlbumQuery;
         OrderedSongsForBandQuery orderedSongsForBandQuery;
         RootLocationQuery rootLocationQuery;
         ChildLocationQuery childLocationQuery;
+        LonelyLocationQuery lonelyLocationQuery;
+        BandLocationQuery bandLocationQuery;
+        LocationFromIdQuery locationQuery;
         std::vector<SelectQuery*> allQueries;
 
         MusicDatabaseImpl(sqlite3* cx) {
@@ -63,10 +67,14 @@ class MusicDatabaseImpl {
             allQueries.push_back(&randomSongForBandQuery);
             allQueries.push_back(&randomSongForAlbumQuery);
             allQueries.push_back(&randomSongForYearQuery);
+            allQueries.push_back(&randomSongForLocationQuery);
             allQueries.push_back(&orderedSongsForAlbumQuery);
             allQueries.push_back(&orderedSongsForBandQuery);
             allQueries.push_back(&rootLocationQuery);
             allQueries.push_back(&childLocationQuery);
+            allQueries.push_back(&lonelyLocationQuery);
+            allQueries.push_back(&bandLocationQuery);
+            allQueries.push_back(&locationQuery);
             for (auto q: allQueries) {
                 q->prepare(cx);
             }
@@ -146,6 +154,12 @@ DBSong MusicDatabase::get_random_song_for_year(int year) {
     return impl->randomSongForYearQuery.get_song();
 }
 
+DBSong MusicDatabase::get_random_song_for_location(int locationId) {
+    impl->randomSongForLocationQuery.set_location(locationId);
+    impl->randomSongForLocationQuery.run(cx);
+    return impl->randomSongForLocationQuery.get_song();
+}
+
 std::vector<DBSong> MusicDatabase::get_ordered_songs_for_album(int albumId) {
     impl->orderedSongsForAlbumQuery.set_album(albumId);
     impl->orderedSongsForAlbumQuery.run(cx);
@@ -176,4 +190,21 @@ std::optional<int> MusicDatabase::get_location_id(std::string name, std::optiona
     } else {
         return get_root_location_id(name);
     }
+}
+
+std::set<int> MusicDatabase::get_lonely_location_ids() {
+    impl->lonelyLocationQuery.run(cx);
+    return impl->lonelyLocationQuery.get_ids();
+}
+
+std::vector<DBLocation> MusicDatabase::get_locations_for_band(int bandId) {
+    impl->bandLocationQuery.set_band(bandId);
+    impl->bandLocationQuery.run(cx);
+    return impl->bandLocationQuery.get_locations();
+}
+
+DBLocation MusicDatabase::get_location(int locationId) {
+    impl->locationQuery.set_id(locationId);
+    impl->locationQuery.run(cx);
+    return impl->locationQuery.get_location();
 }

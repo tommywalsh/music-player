@@ -6,7 +6,6 @@
 - GStreamer
 - GIO
 - SQLite3
-- nlohmann::json
 
 ## Turbo Vision
 
@@ -61,7 +60,3 @@ to do any special installation step here.
 This is a simple, very-widely-used database. It's almost certaintly already installed on your system as an application.
 But, you might need to install a "development" package in order for this codebase to build.
 (e.g. `apt-get install libsqlite3-dev`)
-
-## nlohmann::json
-
-This is a C++ library for working with JSON data. You can simply copy the latest `json.hpp` file from the [github releases page](https://github.com/nlohmann/json/releases) into the local `3p` directory

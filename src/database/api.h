@@ -7,6 +7,7 @@
 #include <vector>
 #include <filesystem>
 #include <memory>
+#include <set>
 
 class sqlite3;
 
@@ -46,7 +47,13 @@ struct DBSong {
     std::optional<int> trackIndex;
 };
 
-
+struct DBLocation {
+    int id;
+    UnicodeString name;
+    std::optional<int> parentId;
+    DBLocation(int id, const UnicodeString& name, std::optional<int> parentId): id(id), name(name), parentId(parentId) {}
+    DBLocation() = default;
+};
 
 class MusicDatabaseImpl;
 class MusicDatabase : public Database {
@@ -74,8 +81,13 @@ class MusicDatabase : public Database {
         std::vector<DBSong> get_ordered_songs_for_album(int albumId);
 
         DBSong get_random_song_for_year(int year);
+        DBSong get_random_song_for_location(int locationId);
 
         std::optional<int> get_location_id(std::string name, std::optional<int> parentId);
         std::optional<int> get_root_location_id(std::string name);
         std::optional<int> get_child_location_id(std::string name, int parentId);
+        std::set<int> get_lonely_location_ids();
+
+        DBLocation get_location(int locationId);
+        std::vector<DBLocation> get_locations_for_band(int bandId);
 };

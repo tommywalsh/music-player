@@ -1,11 +1,17 @@
 - convert everything to UnicodeString!
 
-- geography
-  - prune (or otherwise limit) locations with only 1 band
-  - Announce geography when loading song into player
-  - Show geography on UI (if available)
-  - Dispatch geography lock request on user request
-  - Create and use geography-based song provider
+- Fix data issues with geography:
+   - Names should be good for display (e.g. "Eastern Mass." instead of "eastern_mass")
+   - Think about regions (e.g. probably "Europe" should be top-level instead of "austria")
+
+- Investigate using mapColor to avoid using TV's arcane palette system
+
+Turbo
+ - Learn about options flags (e.g ofSelectable, ofPreProcess, etc.)
+ - Also event masks (evBroadcast, etc.)
+ - and state (sfDisabled)
+ - "message" function and "putEvent" function
+ - Make UI keyboard-accessible (possibly by using options flags)
 
 - Investigate adding dbus signals when reacting to announcements
 

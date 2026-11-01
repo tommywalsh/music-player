@@ -6,12 +6,14 @@
 #include <memory>
 #include <string>
 #include <optional>
+#include <any>
 
 enum MajorMode {
     FULL,
     BAND,
     ALBUM,
-    YEAR
+    YEAR,
+    LOCATION
 };
 
 enum MinorMode {
@@ -19,11 +21,20 @@ enum MinorMode {
     SEQUENTIAL
 };
 
+struct ProviderRequest {
+    MajorMode major;
+    std::optional<int> id;
+    ProviderRequest(MajorMode major) : major(major) {}
+    ProviderRequest(MajorMode major, int id) : major(major), id(id) {}
+};
+
 struct PlayMode {
     MajorMode major;
     MinorMode minor;
+    std::any info;
     bool canChangeMinor;
     PlayMode(MajorMode major = FULL, MinorMode minor = SHUFFLE, bool canChangeMinor = false): major(major), minor(minor), canChangeMinor(canChangeMinor) {}
+    PlayMode(MajorMode major, MinorMode minor, bool canChangeMinor, const std::any& info): major(major), minor(minor), canChangeMinor(canChangeMinor), info(info) {}
 };
 
 struct AudioStatus {
@@ -53,7 +64,7 @@ class AudioController {
         // API that may be safely called from other threads
         class API {
             public:
-                virtual void switch_provider(MajorMode) = 0;
+                virtual void switch_provider(ProviderRequest prov) = 0;
                 virtual void change_minor_mode(MinorMode) = 0;
 
                 virtual void end_main_loop() = 0;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <set>
+
 class sqlite3;
 class sqlite3_stmt;
 
@@ -60,6 +62,26 @@ class ChildLocationQuery: public LocationQuery {
         void rebind_query_params(sqlite3_stmt* stmt);
 };
 
+class LonelyLocationQuery: public SelectQuery {
+    std::set<int> lonely_ids;
+    public:
+        std::string get_query_text() { return "SELECT locationId FROM BandLocation GROUP BY locationId HAVING count(*) < 2";}
+        void rebind_query_params(sqlite3_stmt* stmt) {}
+        bool process_row(sqlite3_stmt* stmt);
+        std::set<int> get_ids() { return lonely_ids; }
+};
+
+class BandLocationQuery: public SelectQuery {
+    int bandId;
+    std::vector<DBLocation> locations;
+    public:
+        void set_band(int bandId) { this->bandId = bandId; }
+        std::string get_query_text() { return "SELECT Location.id, Location.name, Location.parentId FROM Location, BandLocation WHERE BandLocation.locationId = Location.id AND BandLocation.BandId = ?"; }
+        void rebind_query_params(sqlite3_stmt* stmt);
+        bool process_row(sqlite3_stmt* stmt);
+        std::vector<DBLocation> get_locations() { return locations; }
+};
+
 class SingleSongQuery : public SelectQuery {
     private:
         DBSong song;
@@ -96,6 +118,15 @@ class RandomSongForYearQuery: public SingleSongQuery {
         int year;
     public:
         void set_year(int yr) { year = yr; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+class RandomSongForLocationQuery: public SingleSongQuery {
+    private:
+        int locationId;
+    public:
+        void set_location(int locationId) { this->locationId = locationId; }
         std::string get_query_text();
         void rebind_query_params(sqlite3_stmt* stmt);
 };
@@ -150,7 +181,17 @@ class BandQuery: public SingleBandQuery {
     void rebind_query_params(sqlite3_stmt* stmt);
 };
 
-
+class LocationFromIdQuery: public SelectQuery {
+    private:
+        int locationId;
+        DBLocation location;
+    public:
+        std::string get_query_text() { return "SELECT id, name, parentId FROM Location WHERE id = ?";}
+        void set_id(int id) {locationId = id;}
+        void rebind_query_params(sqlite3_stmt* stmt);
+        bool process_row(sqlite3_stmt* stmt);
+        DBLocation get_location() {return location;}
+};
 
 class SingleAlbumQuery : public SelectQuery {
     private:

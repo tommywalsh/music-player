@@ -86,6 +86,12 @@ void SelectQuery::dispose() {
     }
 }
 
+bool LonelyLocationQuery::process_row(sqlite3_stmt* stmt) {
+    lonely_ids.insert(sqlite3_column_int(stmt, 0));
+    return true;
+};
+
+
 bool VersionQuery::process_row(sqlite3_stmt* stmt) {
     version.major = sqlite3_column_int(stmt, 0);
     version.minor = sqlite3_column_int(stmt, 1);
@@ -162,6 +168,14 @@ void RandomSongForYearQuery::rebind_query_params(sqlite3_stmt *stmt) {
     sqlite3_bind_text(stmt, 1, yearStr.c_str(), -1, nullptr);
 };
 
+std::string RandomSongForLocationQuery::get_query_text() {
+    return BASE_SONG_SELECT + "WHERE bandId IN (SELECT bandId FROM BandLocation WHERE locationId = ?) ORDER BY random()";
+}
+
+void RandomSongForLocationQuery::rebind_query_params(sqlite3_stmt *stmt) {
+    sqlite3_bind_int(stmt, 1, locationId);
+};
+
 std::string OrderedSongsForAlbumQuery::get_query_text() {
     return BASE_SONG_SELECT + "WHERE albumId = ? ORDER BY trackIndex";
 }
@@ -189,6 +203,17 @@ bool OrderedSongsForBandQuery::process_row(sqlite3_stmt* stmt) {
 }
 
 
+void LocationFromIdQuery::rebind_query_params(sqlite3_stmt* stmt){
+    sqlite3_bind_int(stmt, 1, locationId);
+}
+
+bool LocationFromIdQuery::process_row(sqlite3_stmt* stmt) {
+    location.id = sqlite3_column_int(stmt, 0);
+    location.name = get_column_ustring(stmt, 1);
+    location.parentId = sqlite3_column_int(stmt, 2);
+    return false;
+}
+
 bool LocationQuery::process_row(sqlite3_stmt* stmt) {
     locationId = sqlite3_column_int(stmt, 0);
     return false;
@@ -211,4 +236,17 @@ void ChildLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
     sqlite3_bind_text(stmt, 1, name.c_str(), -1, nullptr);
     sqlite3_bind_int(stmt, 2, parentId);
     locationId = std::optional<int>();
+}
+
+void BandLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
+    sqlite3_bind_int(stmt, 1, bandId);
+    locations.clear();
+}
+
+bool BandLocationQuery::process_row(sqlite3_stmt* stmt) {
+    auto id = sqlite3_column_int(stmt, 0);
+    auto name = get_column_ustring(stmt, 1);
+    auto parent = get_optional_column_int(stmt, 2);
+    locations.push_back(DBLocation(id, name, parent));
+    return true;
 }

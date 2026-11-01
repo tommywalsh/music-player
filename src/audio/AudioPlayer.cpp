@@ -151,31 +151,25 @@ void AudioPlayer::request_minor_mode_change(MinorMode minorMode) {
     controller->react_to_mode_change(provider->get_play_mode());
 }
 
-void AudioPlayer::request_major_mode_change(MajorMode majorMode) {
+void AudioPlayer::request_major_mode_change(ProviderRequest request) {
     std::lock_guard lock{setupTeardownMutex};
-    PlayMode newMode;
-    newMode.major = majorMode;
+    auto majorMode = request.major;
+    auto id = request.id;
     if (majorMode == BAND) {
         auto bandId = currentSong.bandId;
         provider = providerRepository.get_band_provider(bandId);
-        newMode.minor = SHUFFLE;
-        newMode.canChangeMinor = false;
     } else if (majorMode == ALBUM && currentSong.albumInfo) {
         auto albumId = currentSong.albumInfo->albumId;
         auto songId = currentSong.id;
         provider = providerRepository.get_album_provider(albumId, songId);
-        newMode.minor = SEQUENTIAL;
-        newMode.canChangeMinor = false;
     } else if (majorMode == YEAR && currentSong.year) {
         auto yearStr = currentSong.year->to_utf8_string();
         auto year = std::stoi(yearStr);
         provider = providerRepository.get_year_provider(year);
-        newMode.minor = SHUFFLE;
-        newMode.canChangeMinor = false;
-    } else {
+    } else if (majorMode == FULL) {
         provider = providerRepository.get_shuffle_provider();
-        newMode.minor = SHUFFLE;
-        newMode.canChangeMinor = false;
+    } else if (majorMode == LOCATION && id) {
+        provider = providerRepository.get_location_provider(*id);
     }
     controller->react_to_mode_change(provider->get_play_mode());
 }
