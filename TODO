@@ -1,5 +1,3 @@
-- convert everything to UnicodeString!
-
 - Fix data issues with geography:
    - Names should be good for display (e.g. "Eastern Mass." instead of "eastern_mass")
    - Think about regions (e.g. probably "Europe" should be top-level instead of "austria")

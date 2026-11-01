@@ -7,6 +7,66 @@ class UnicodeStringImpl {
         std::basic_string<uint32_t> codepoints;
 };
 
+size_t get_byte_count_from_leading_byte(unsigned char leadingByte) {
+    if (leadingByte < 0b10000000) {
+        return 1;
+    } else if (leadingByte < 0b11100000) {
+        return 2;
+    } else if (leadingByte < 0b11110000) {
+        return 3;
+    } else {
+        return 4;
+    }
+}
+
+uint8_t get_utf8_leading_bits(unsigned char leadingByte, size_t bytesInChar) {
+    auto shift = 7 - bytesInChar;
+    auto mask = 0xff >> shift;
+    return leadingByte & mask;
+}
+
+uint8_t get_utf8_trailing_bits(unsigned char trailingByte) {
+    return trailingByte & 0x3f;
+}
+
+
+// Template works for `char` `signed char` and `unsigned char`
+template <typename CharType>
+void codepoints_from_utf8_char_ptr(std::basic_string<uint32_t>& encodedStr, CharType* bytes) {
+    const CharType* nextCodepoint = bytes;
+    while (*nextCodepoint != '\0') {
+        auto firstByte = *nextCodepoint;
+        auto numBytes = get_byte_count_from_leading_byte(firstByte);
+        if (numBytes == 1) {
+            // 1-byte chars are stored as-is
+            char codepoint = *(reinterpret_cast<char*>(&firstByte));
+            encodedStr.push_back(codepoint);
+            ++nextCodepoint;
+        } else {
+            // Otherwise, we have to pull out certain bits
+            uint32_t bitsSoFar = get_utf8_leading_bits(*nextCodepoint, numBytes);
+            ++nextCodepoint;
+            if (*nextCodepoint == '\0') return; // malformed UTF8!
+            bitsSoFar <<= 6;
+            bitsSoFar |= get_utf8_trailing_bits(*nextCodepoint);
+            ++nextCodepoint;
+            if (numBytes > 2) {
+                if (*nextCodepoint == '\0') return; // malformed UTF8!
+                bitsSoFar <<= 6;
+                bitsSoFar |= get_utf8_trailing_bits(*nextCodepoint);
+                ++nextCodepoint;
+                if (numBytes == 4) {
+                    if (*nextCodepoint == '\0') return; // malformed UTF8!
+                    bitsSoFar <<= 6;
+                    bitsSoFar |= get_utf8_trailing_bits(*nextCodepoint);
+                    ++nextCodepoint;
+                }
+            }
+            encodedStr.push_back(bitsSoFar);
+        }
+    }
+}
+
 
 UnicodeString::UnicodeString(): impl(std::make_unique<UnicodeStringImpl>()) {}
 
@@ -109,90 +169,48 @@ char uchar_to_char(unsigned char c) {
     return *(reinterpret_cast<char*>(&c));
 }
 
-size_t get_byte_count_from_leading_byte(unsigned char leadingByte) {
-    if (leadingByte < 0b10000000) {
-        return 1;
-    } else if (leadingByte < 0b11100000) {
-        return 2;
-    } else if (leadingByte < 0b11110000) {
-        return 3;
-    } else {
-        return 4;
-    }
-}
-
-uint8_t get_utf8_leading_bits(unsigned char leadingByte, size_t bytesInChar) {
-    auto shift = 7 - bytesInChar;
-    auto mask = 0xff >> shift;
-    return leadingByte & mask;
-}
-
-uint8_t get_utf8_trailing_bits(unsigned char trailingByte) {
-    return trailingByte & 0x3f;
-}
-
-// Template works for `char` `signed char` and `unsigned char`
-template <typename CharType>
-void codepoints_from_char_ptr(std::basic_string<uint32_t>& encodedStr, CharType* bytes) {
-    const CharType* nextCodepoint = bytes;
-    while (*nextCodepoint != '\0') {
-        auto firstByte = *nextCodepoint;
-        auto numBytes = get_byte_count_from_leading_byte(firstByte);
-        if (numBytes == 1) {
-            // 1-byte chars are stored as-is
-            char codepoint = *(reinterpret_cast<char*>(&firstByte));
-            encodedStr.push_back(codepoint);
-            ++nextCodepoint;
-        } else {
-            // Otherwise, we have to pull out certain bits
-            uint32_t bitsSoFar = get_utf8_leading_bits(*nextCodepoint, numBytes);
-            ++nextCodepoint;
-            if (*nextCodepoint == '\0') return; // malformed UTF8!
-            bitsSoFar <<= 6;
-            bitsSoFar |= get_utf8_trailing_bits(*nextCodepoint);
-            ++nextCodepoint;
-            if (numBytes > 2) {
-                if (*nextCodepoint == '\0') return; // malformed UTF8!
-                bitsSoFar <<= 6;
-                bitsSoFar |= get_utf8_trailing_bits(*nextCodepoint);
-                ++nextCodepoint;
-                if (numBytes == 4) {
-                    if (*nextCodepoint == '\0') return; // malformed UTF8!
-                    bitsSoFar <<= 6;
-                    bitsSoFar |= get_utf8_trailing_bits(*nextCodepoint);
-                    ++nextCodepoint;
-                }
-            }
-            encodedStr.push_back(bitsSoFar);
-        }
-    }
-}
-
-UnicodeString UnicodeString::from_uchar(const unsigned char* bytes) {
+UnicodeString UnicodeString::from_utf8_uchar(const unsigned char* bytes) {
     UnicodeString str;
-    codepoints_from_char_ptr(str.impl->codepoints, bytes);
+    codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);
     return str;
 }
 
-UnicodeString UnicodeString::from_char(const char* bytes) {
+UnicodeString UnicodeString::from_utf8_char(const char* bytes) {
     UnicodeString str;
-    codepoints_from_char_ptr(str.impl->codepoints, bytes);
+    codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);
     return str;
 }
 
 UnicodeString UnicodeString::from_utf8_string(const std::string& utf8String) {
-    return from_char(utf8String.c_str());
+    return from_utf8_char(utf8String.c_str());
 }
-
 
 
 UnicodeString::UnicodeString(const UnicodeString& other) : impl(std::make_unique<UnicodeStringImpl>()) {
     impl->codepoints = other.impl->codepoints;
 }
 
+UnicodeString::UnicodeString(UnicodeString&& other) {
+    impl = std::move(other.impl);
+}
+
+
 UnicodeString& UnicodeString::operator =(const UnicodeString& other) {
     impl->codepoints = other.impl->codepoints;
     return *this;
+}
+
+UnicodeString& UnicodeString::operator=(UnicodeString&& other) {
+    impl = std::move(other.impl);
+    return *this;
+}
+
+bool UnicodeString::operator == (const UnicodeString& other) const {
+    return impl->codepoints == other.impl->codepoints;
+}
+
+bool UnicodeString::operator < (const UnicodeString& other) const {
+    return impl->codepoints < other.impl->codepoints;
 }
 
 
@@ -209,5 +227,5 @@ UnicodeString operator + (UnicodeString lhs, const UnicodeString& rhs) {
 }
 
 UnicodeString operator ""_us(const char* bytes, std::size_t) {
-    return UnicodeString::from_char(bytes);
+    return UnicodeString::from_utf8_char(bytes);
 }

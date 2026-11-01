@@ -14,7 +14,7 @@ const std::string BASE_SONG_SELECT = "SELECT id, name, path, bandId, albumId, tr
 
 std::optional<UnicodeString> get_optional_column_ustring(sqlite3_stmt* stmt, int col) {
     if (sqlite3_column_type(stmt, col) == SQLITE_TEXT) {
-        return UnicodeString::from_uchar(sqlite3_column_text(stmt, col));
+        return UnicodeString::from_utf8_uchar(sqlite3_column_text(stmt, col));
     } else {
         return std::optional<UnicodeString>();
     }
@@ -29,7 +29,7 @@ std::optional<int> get_optional_column_int(sqlite3_stmt* stmt, int col) {
 }
 
 UnicodeString get_column_ustring(sqlite3_stmt* stmt, int col) {
-    return UnicodeString::from_uchar(sqlite3_column_text(stmt, col));
+    return UnicodeString::from_utf8_uchar(sqlite3_column_text(stmt, col));
 }
 
 DBBand extract_band(sqlite3_stmt* stmt) {

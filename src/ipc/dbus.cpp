@@ -19,20 +19,22 @@ gboolean on_idle(gpointer userdata) {
     return true;
 }
 
+UnicodeString us(const gchar* gstring) {
+    return UnicodeString::from_utf8_char(gstring);
+}
 /*
  * This function is called whenever dbus wants us to run a method.
  * Its job is to find the correct method defintion, and dispatch to the associated callback
  */
-
 void handle_method_call(GDBusConnection* connection, const gchar* sender,
     const gchar* object_path, const gchar* interface_name, const gchar* method_name,
     GVariant* parameters, GDBusMethodInvocation* invocation, gpointer user_data)
 {
     auto gateway = static_cast<DBGateway*>(user_data);
-    auto busData = gateway->get_bus_data_for_object(object_path);
+    auto busData = gateway->get_bus_data_for_object(us(object_path));
     for (auto interface: busData.object.interfaces) {
-        if (interface.name == interface_name) {
-            auto methodData = interface.get_method_with_name(method_name);
+        if (interface.name == us(interface_name)) {
+            auto methodData = interface.get_method_with_name(us(method_name));
             methodData.callback(gateway->impl);
         }
     }
@@ -43,10 +45,10 @@ GVariant* handle_property_read(GDBusConnection* connection, const gchar* sender,
     GError** error, gpointer user_data)
 {
     auto gateway = static_cast<DBGateway*>(user_data);
-    auto busData = gateway->get_bus_data_for_object(object_path);
+    auto busData = gateway->get_bus_data_for_object(us(object_path));
     for (auto interface: busData.object.interfaces) {
-        if (interface.name == interface_name) {
-            auto propertyData = interface.get_property_with_name(property_name);
+        if (interface.name == us(interface_name)) {
+            auto propertyData = interface.get_property_with_name(us(property_name));
             void* result = propertyData.callback(gateway->impl);
             return static_cast<GVariant*>(result);
         }
@@ -69,7 +71,7 @@ gboolean handle_property_write(GDBusConnection* connection,  const gchar* sender
  */
 void on_bus_acquired(GDBusConnection* cx, const gchar* name, gpointer userdata) {
     auto gateway = static_cast<DBGateway*>(userdata);
-    auto busData = gateway->get_bus_data(name);
+    auto busData = gateway->get_bus_data(us(name));
 
     auto introspection_xml = get_bus_xml(busData);
     auto introspection_data = g_dbus_node_info_new_for_xml(introspection_xml.c_str(), nullptr);
@@ -79,7 +81,7 @@ void on_bus_acquired(GDBusConnection* cx, const gchar* name, gpointer userdata) 
     GDBusInterfaceInfo** iface = introspection_data->interfaces;
     while (*iface) {
         GError* error = nullptr;
-        auto registration_id = g_dbus_connection_register_object(cx, busData.object.path.c_str(),
+        auto registration_id = g_dbus_connection_register_object(cx, busData.object.path.to_utf8_string().c_str(),
                             *iface, &vt, userdata, nullptr, &error);
         if (error) {
             log() << error->message << "\n";
@@ -107,7 +109,7 @@ void* dbus_setup_loop(DBGateway* gateway) {
 
     // Register all of our bus names
     for (auto b: gateway->get_bus_names()) {
-        auto busId = g_bus_own_name(G_BUS_TYPE_SESSION, b.c_str(), G_BUS_NAME_OWNER_FLAGS_NONE,
+        auto busId = g_bus_own_name(G_BUS_TYPE_SESSION, b.to_utf8_string().c_str(), G_BUS_NAME_OWNER_FLAGS_NONE,
             on_bus_acquired, on_name_acquired, on_name_lost,
             gateway, nullptr);
         data->nameIds.push_back(busId);
@@ -235,59 +237,59 @@ void dbus_cleanup_loop(void* loopData) {
 
 
 DBGateway get_standard_dbus_config(IPCControllerImpl* impl) {
-    DBMethodData pp{"PlayPause", cb_toggle_play_pause};
-    DBMethodData quit{"Quit", cb_quit};
-    DBPropertyData isPlaying{"IsPlaying", cb_is_playing, "b"};
+    DBMethodData pp{"PlayPause"_us, cb_toggle_play_pause};
+    DBMethodData quit{"Quit"_us, cb_quit};
+    DBPropertyData isPlaying{"IsPlaying"_us, cb_is_playing, "b"_us};
 
-    DBInterface customIface{"su.thepeople.mcotp.player", {isPlaying}, {pp, quit}};
-    DBObject customObject{"/player", {customIface}};
-    DBBus customBus{"su.thepeople.mcotp.player", customObject};
+    DBInterface customIface{"su.thepeople.mcotp.player"_us, {isPlaying}, {pp, quit}};
+    DBObject customObject{"/player"_us, {customIface}};
+    DBBus customBus{"su.thepeople.mcotp.player"_us, customObject};
 
-    DBMethodData raise{"Raise", cb_noop};
-    DBPropertyData canQuit{"CanQuit", cb_true, "b"};
-    DBPropertyData fullscreen{"Fullscreen", cb_false, "b", true}; // TODO: should be writable
-    DBPropertyData canSetFullscreen{"CanSetFullscreen", cb_false, "b"};
-    DBPropertyData canRaise{"CanRaise", cb_false, "b"};
-    DBPropertyData hasTracklist{"HasTracklist", cb_false, "b"};
-    DBPropertyData identity{"Identity", cb_identity, "s"};
-    DBPropertyData desktopEntry{"DesktopEntry", cb_desktop_entry, "s"};
-    DBPropertyData supportedUriSchemes{"SupportedUriSchemes", cb_empty_string_list, "as"};
-    DBPropertyData supportedMimeTypes{"SupportedMimeTypes", cb_empty_string_list, "as"};
+    DBMethodData raise{"Raise"_us, cb_noop};
+    DBPropertyData canQuit{"CanQuit"_us, cb_true, "b"_us};
+    DBPropertyData fullscreen{"Fullscreen"_us, cb_false, "b"_us, true}; // TODO: should be writable
+    DBPropertyData canSetFullscreen{"CanSetFullscreen"_us, cb_false, "b"_us};
+    DBPropertyData canRaise{"CanRaise"_us, cb_false, "b"_us};
+    DBPropertyData hasTracklist{"HasTracklist"_us, cb_false, "b"_us};
+    DBPropertyData identity{"Identity"_us, cb_identity, "s"_us};
+    DBPropertyData desktopEntry{"DesktopEntry"_us, cb_desktop_entry, "s"_us};
+    DBPropertyData supportedUriSchemes{"SupportedUriSchemes"_us, cb_empty_string_list, "as"_us};
+    DBPropertyData supportedMimeTypes{"SupportedMimeTypes"_us, cb_empty_string_list, "as"_us};
 
-    DBInterface mpBaseIface{"org.mpris.MediaPlayer2",
+    DBInterface mpBaseIface{"org.mpris.MediaPlayer2"_us,
         {canQuit, fullscreen, canSetFullscreen, canRaise, hasTracklist, identity, desktopEntry, supportedUriSchemes, supportedMimeTypes},
         {raise, quit}};
 
-    DBMethodData next{"Next", cb_noop};
-    DBMethodData previous{"Previous", cb_noop};
-    DBMethodData pause{"Pause", cb_pause};
-    DBMethodData stop{"Stop", cb_noop};
-    DBMethodData play{"Play", cb_play};
-    DBMethodData seek{"Seek", cb_noop, {"x"}};
-    DBMethodData setPosition{"SetPosition", cb_noop, {"o", "x"}};
-    DBMethodData openUri{"OpenUri", cb_noop, {"s"}};
-    DBPropertyData playbackStatus{"PlaybackStatus", cb_playback_status, "s"};
-    DBPropertyData loopStatus{"LoopStatus", cb_loop_status, "s", true};
-    DBPropertyData rate{"Rate", cb_rate, "d", true};
-    DBPropertyData shuffle{"Shuffle", cb_true, "b", true}; // TODO: fix after we get a real song provider
-    DBPropertyData metadata{"Metadata", cb_metadata, "a{sv}"};
-    DBPropertyData volume{"Volume", cb_rate, "d", true}; // We only ever use 100% volume (same as rate)
-    DBPropertyData position{"Position", cb_position, "x"};
-    DBPropertyData minRate{"MinimumRate", cb_rate, "d"};
-    DBPropertyData maxRate{"MaximumRate", cb_rate, "d"};
-    DBPropertyData canGoNext{"CanGoNext", cb_true, "b"};
-    DBPropertyData canGoPrevious{"CanGoPrevious", cb_false, "b"};
-    DBPropertyData canPlay{"CanPlay", cb_true, "b"};
-    DBPropertyData canPause{"CanPause", cb_true, "b"};
-    DBPropertyData canSeek{"CanSeek", cb_false, "b"};
-    DBPropertyData canControl{"CanControl", cb_true, "b"};
+    DBMethodData next{"Next"_us, cb_noop};
+    DBMethodData previous{"Previous"_us, cb_noop};
+    DBMethodData pause{"Pause"_us, cb_pause};
+    DBMethodData stop{"Stop"_us, cb_noop};
+    DBMethodData play{"Play"_us, cb_play};
+    DBMethodData seek{"Seek"_us, cb_noop, {"x"_us}};
+    DBMethodData setPosition{"SetPosition"_us, cb_noop, {"o"_us, "x"_us}};
+    DBMethodData openUri{"OpenUri"_us, cb_noop, {"s"_us}};
+    DBPropertyData playbackStatus{"PlaybackStatus"_us, cb_playback_status, "s"_us};
+    DBPropertyData loopStatus{"LoopStatus"_us, cb_loop_status, "s"_us, true};
+    DBPropertyData rate{"Rate"_us, cb_rate, "d"_us, true};
+    DBPropertyData shuffle{"Shuffle"_us, cb_true, "b"_us, true}; // TODO: fix after we get a real song provider
+    DBPropertyData metadata{"Metadata"_us, cb_metadata, "a{sv}"_us};
+    DBPropertyData volume{"Volume"_us, cb_rate, "d"_us, true}; // We only ever use 100% volume (same as rate)
+    DBPropertyData position{"Position"_us, cb_position, "x"_us};
+    DBPropertyData minRate{"MinimumRate"_us, cb_rate, "d"_us};
+    DBPropertyData maxRate{"MaximumRate"_us, cb_rate, "d"_us};
+    DBPropertyData canGoNext{"CanGoNext"_us, cb_true, "b"_us};
+    DBPropertyData canGoPrevious{"CanGoPrevious"_us, cb_false, "b"_us};
+    DBPropertyData canPlay{"CanPlay"_us, cb_true, "b"_us};
+    DBPropertyData canPause{"CanPause"_us, cb_true, "b"_us};
+    DBPropertyData canSeek{"CanSeek"_us, cb_false, "b"_us};
+    DBPropertyData canControl{"CanControl"_us, cb_true, "b"_us};
 
 
-    DBInterface mpPlayerIface{"org.mpris.MediaPlayer2.Player",
+    DBInterface mpPlayerIface{"org.mpris.MediaPlayer2.Player"_us,
         {playbackStatus, loopStatus, rate, shuffle, metadata, volume, position, minRate, maxRate, canGoNext, canGoPrevious, canPlay, canPause, canSeek, canControl},
         {next, previous, pause, pp, stop, play, seek, setPosition, openUri}};
-    DBObject mpBaseObj{"/org/mpris/MediaPlayer2", {mpBaseIface, mpPlayerIface}};
-    DBBus mpBus{"org.mpris.MediaPlayer2.mcotp", mpBaseObj};
+    DBObject mpBaseObj{"/org/mpris/MediaPlayer2"_us, {mpBaseIface, mpPlayerIface}};
+    DBBus mpBus{"org.mpris.MediaPlayer2.mcotp"_us, mpBaseObj};
 
     DBGateway gateway {impl, {customBus, mpBus}};
     return gateway;

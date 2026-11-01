@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils.h"
+
 #include <memory>
 #include <atomic>
 #include <string>
@@ -29,14 +31,14 @@ using DBPropertyReadCallback = void* (*)(IPCControllerImpl*);
  * Argument types are specified as strings, using the same scheme as dbus itself ("b" means booleam, "q" means uint16, etc.)
  */
 struct DBMethodData {
-    std::string name;
+    UnicodeString name;
     DBMethodCallback callback;
-    std::vector<std::string> argTypes;
-    DBMethodData(const std::string& name, DBMethodCallback callback, const std::vector<std::string>& argTypes = {}): name(name), callback(callback), argTypes(argTypes) {}
+    std::vector<UnicodeString> argTypes;
+    DBMethodData(const UnicodeString& name, DBMethodCallback callback, const std::vector<UnicodeString>& argTypes = {}): name(name), callback(callback), argTypes(argTypes) {}
     void write(std::ostream& os, int indent) const {
-        os << std::string(indent, ' ') << "<method name=\"" << name << "\">\n";
+        os << std::string(indent, ' ') << "<method name=\"" << name.to_utf8_string() << "\">\n";
         for (auto argType: argTypes) {
-            os << std::string(indent + 2, ' ') << "<arg type=\"" << argType << "\" direction=\"in\" />";
+            os << std::string(indent + 2, ' ') << "<arg type=\"" << argType.to_utf8_string() << "\" direction=\"in\" />";
         }
         os << std::string(indent, ' ') << "</method>\n";
     }
@@ -49,15 +51,15 @@ struct DBMethodData {
  * Note that we currently support readonly properties ONLY.
  */
 struct DBPropertyData {
-    std::string name;
+    UnicodeString name;
     DBPropertyReadCallback callback;
-    std::string type;
+    UnicodeString type;
     bool isWritable;
-    DBPropertyData(const std::string& name, DBPropertyReadCallback callback, const std::string& type, bool isWritable = false):
+    DBPropertyData(const UnicodeString& name, DBPropertyReadCallback callback, const UnicodeString& type, bool isWritable = false):
         name(name), callback(callback), type(type), isWritable(isWritable) {}
     void write(std::ostream& os, int indent) const {
         auto access = isWritable ? "readwrite" : "read";
-        os << std::string(indent, ' ') << "<property name=\"" << name << "\" type=\"" << type << "\" access=\"" << access << "\" />\n";
+        os << std::string(indent, ' ') << "<property name=\"" << name.to_utf8_string() << "\" type=\"" << type.to_utf8_string() << "\" access=\"" << access << "\" />\n";
     }
 };
 
@@ -65,12 +67,12 @@ struct DBPropertyData {
  * An interface is just a named collection of methods and properties
  */
 struct DBInterface {
-    std::string name;
+    UnicodeString name;
     std::vector<DBPropertyData> properties;
-    std::map<std::string, std::size_t> propertyNameToIndex;
+    std::map<UnicodeString, std::size_t> propertyNameToIndex;
     std::vector<DBMethodData> methods;
-    std::map<std::string, std::size_t> methodNameToIndex;
-    DBInterface(const std::string& name, const std::vector<DBPropertyData>& properties, const std::vector<DBMethodData>& methods):
+    std::map<UnicodeString, std::size_t> methodNameToIndex;
+    DBInterface(const UnicodeString& name, const std::vector<DBPropertyData>& properties, const std::vector<DBMethodData>& methods):
         name(name), properties(properties), methods(methods)
     {
         std::size_t index = 0;
@@ -86,18 +88,18 @@ struct DBInterface {
         }
     }
 
-    DBPropertyData get_property_with_name(const std::string& propertyName) {
+    DBPropertyData get_property_with_name(const UnicodeString& propertyName) {
         auto index = propertyNameToIndex[propertyName];
         return properties[index];
     }
 
-    DBMethodData get_method_with_name(const std::string& methodName) {
+    DBMethodData get_method_with_name(const UnicodeString& methodName) {
         auto index = methodNameToIndex[methodName];
         return methods[index];
     }
 
     void write(std::ostream& os, int indent) const {
-        os << std::string(indent, ' ') << "<interface name='" << name << "'>\n";
+        os << std::string(indent, ' ') << "<interface name='" << name.to_utf8_string() << "'>\n";
         for (auto p: properties) {
             p.write(os, indent + 2);
         }
@@ -112,9 +114,9 @@ struct DBInterface {
  * An object is a thing that implements one or more interfaces and is identified by a path
  */
 struct DBObject {
-    std::string path;
+    UnicodeString path;
     std::vector<DBInterface> interfaces;
-    DBObject(const std::string& path, const std::vector<DBInterface>& interfaces): path(path), interfaces(interfaces) {}
+    DBObject(const UnicodeString& path, const std::vector<DBInterface>& interfaces): path(path), interfaces(interfaces) {}
     void write(std::ostream& os, int indent=0) const {
         os << std::string(indent, ' ') << "<node>\n";
         for (auto i: interfaces) {
@@ -132,9 +134,9 @@ struct DBObject {
  * owns which objects.
  */
 struct DBBus {
-    std::string name;
+    UnicodeString name;
     DBObject object;
-    DBBus(const std::string& name, const DBObject& object): name(name), object(object) {}
+    DBBus(const UnicodeString& name, const DBObject& object): name(name), object(object) {}
 };
 
 /**
@@ -146,21 +148,21 @@ struct DBBus {
  *   - Each method defines a callback function
  */
 struct DBGateway {
-    std::map<std::string, DBBus> nameToBus;
-    std::map<std::string, DBBus> objectPathToBus;
+    std::map<UnicodeString, DBBus> nameToBus;
+    std::map<UnicodeString, DBBus> objectPathToBus;
     IPCControllerImpl* impl;
 
-    std::vector<std::string> get_bus_names() {
-        std::vector<std::string> names;
+    std::vector<UnicodeString> get_bus_names() {
+        std::vector<UnicodeString> names;
         for (auto item: nameToBus) {
             names.push_back(item.first);
         }
         return names;
     }
-    DBBus get_bus_data(const std::string& busName) {
+    DBBus get_bus_data(const UnicodeString& busName) {
         return nameToBus.at(busName);
     }
-    DBBus get_bus_data_for_object(const std::string& objectPath) {
+    DBBus get_bus_data_for_object(const UnicodeString& objectPath) {
         return objectPathToBus.at(objectPath);
     }
     DBGateway(IPCControllerImpl* impl, const std::vector<DBBus> buses): impl(impl) {

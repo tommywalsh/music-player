@@ -141,3 +141,5 @@ Generally speaking, we read from SQLite, and write to Turbovision. So the standa
   - Immediately after reading text from SQLite, we convert the `unsigned char*` to a `UnicodeString`.
   - Whenever our code interacts with the text, we always use the `UnicodeString`.
   - Just before writing to TurboVision, we convert the `UnicodeString` to a `std::string`.
+
+In some cases, we will use a std::string or even a raw char*, but we only do this where this codebase is ONLY sending self-generated text to a library. (not passing text between libraries, or pulling text in from elsewhere).  This is mainly done for database queries.
