@@ -1,8 +1,6 @@
 #include "UITurbo.h"
 #include "Button.h"
 #include "Commands.h"
-#include "Label.h"
-#include "Toggle.h"
 #include "Window.h"
 
 #include <cstring>
@@ -95,16 +93,6 @@ public:
     void updateMode(PlayMode mode) {
         currentMode = mode;
         controlWindow->onModeChange(mode);
-
-        switch (mode.minor) {
-            case SHUFFLE:
-                controlWindow->shuffleSwitch->setOn(true);
-                break;
-            case SEQUENTIAL:
-                controlWindow->shuffleSwitch->setOn(false);
-                break;
-        }
-        controlWindow->shuffleSwitch->setEnabled(mode.canChangeMinor);
     };
 };
 
@@ -178,6 +166,10 @@ void UIApplication::handleEvent( TEvent& event )
                 api->switch_provider(ProviderRequest(LOCATION, event.message.infoLong));
                 break;
 
+            case cmShuffleSequential:
+                if (currentMode.canChangeMinor) {
+                    api->change_minor_mode((currentMode.minor == SEQUENTIAL) ? SHUFFLE : SEQUENTIAL);
+                }
             default:
                 break;
             }

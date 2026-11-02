@@ -1,6 +1,7 @@
 #include "Window.h"
 
 #include "Basics.h"
+#include "Button.h"
 
 ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
     TDialog(r, "Controls"), TWindowInit(&newFrame) {
@@ -27,25 +28,22 @@ ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::AP
     propertyGroups.push_back(yearGroup);
     insert(yearGroup);
 
-    location = new LocationGroup(3, 14, w-3);
+    auto location = new LocationGroup(3, 14, w-3);
     location->growMode = gfGrowHiX;
     propertyGroups.push_back(location);
     insert(location);
 
-    playPauseButton = new PlayPauseButton(TRect(15, 18, 24, 20));
+    playPauseButton = new PlayPauseButton(TRect(10, 18, 19, 20));
     insert(playPauseButton);
-    auto nextButton = new Button(TRect(35, 18, 44, 20), "⏭", cmNextSong, bfNormal);
+
+    auto nextButton = new Button(TRect(30, 18, 39, 20), "⏭", cmNextSong, bfNormal);
     insert(nextButton);
 
-    shuffleSwitch = new ShuffleSequentialToggle(TRect(18, 21, 38, 22), api);
-    shuffleSwitch->setOn(true);
-    shuffleSwitch->setEnabled(false);
-    insert(shuffleSwitch);
-
+    shuffleButton = new ShuffleSequentialButton(TRect(50, 18, 59, 20));
+    insert(shuffleButton);
 }
 
 ControlWindow::~ControlWindow() {
-    delete location;
 }
 
 void ControlWindow::onSongChange(const SongInfo& song) {
@@ -57,4 +55,5 @@ void ControlWindow::onModeChange(const PlayMode& mode) {
     for (auto pg: propertyGroups) {
         pg->onModeChange(mode);
     }
+    shuffleButton->onModeChange(mode);
 }

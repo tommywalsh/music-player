@@ -30,9 +30,11 @@ class Frame: public TFrame {
 TFrame* newFrame(TRect r);
 
 class Button: public TButton {
+        bool isEnabled;
     public:
         Button(const TRect& r, TStringView title, ushort command, ushort flags);
         virtual TColorAttr mapColor(uchar) noexcept;
+        void setEnabled(bool);
 };
 
 class Background: public TBackground {

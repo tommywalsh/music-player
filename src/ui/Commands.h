@@ -8,4 +8,5 @@ const int cmAlbum = 113;
 const int cmYear = 114;
 const int cmLockLocation = 120;
 const int cmUpdatePlayMode = 130;
+const int cmShuffleSequential = 131;
 const int cmDoNothing = 140;

@@ -1,11 +1,14 @@
-- Location.h should be slimmer!
-- Make the Location group more generic
+- Maybe introduce a pure virtual interface for handling song/mode/playing changes?
+   - All UI components implement them, and message just gets sent everywhere?
 
 - Fix data issues with geography:
    - Names should be good for display (e.g. "Eastern Mass." instead of "eastern_mass")
    - Think about regions (e.g. probably "Europe" should be top-level instead of "austria")
 
-- Fix crash when using top-level window close icon
+- Probably should not allow closing the top-level window
+  - In fact, desktop should maybe have one "maximized" window at all times?
+
+- Handle year ordinal correctly when playing band sequential
 
 Turbo
  - Learn about options flags (e.g ofSelectable, ofPreProcess, etc.)
@@ -17,5 +20,5 @@ Turbo
 - Investigate adding dbus signals when reacting to announcements
 
 - Show song playback amount (as bar)
-- Allow reset to beginning of current song? current album?
+- Allow reset to beginning of current song? current scope?
 - Skip forward a little bit?

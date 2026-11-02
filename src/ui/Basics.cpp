@@ -13,12 +13,16 @@ TFrame* newFrame(TRect r) {
 }
 
 Button::Button(const TRect& r, TStringView title, ushort command, ushort flags):
-    TButton(r, title, command, flags) {}
+    TButton(r, title, command, flags), isEnabled(true) {}
 
 
 TColorAttr Button::mapColor(uchar styleNum) noexcept {
     // Button pallete is:  1) Normal text, 2) Default text, 3) Selected text, 4) Disabled text
     //                     5) Normal shortcut, 6) Default shortcut, 7) Selected shortcut, 8) Shadow
+    auto unpressed = get_appearance_for_type(CONTROL);
+    if (!isEnabled) {
+        unpressed = reverseAttribute(get_appearance_for_type(DISABLED));
+    }
     switch(styleNum) {
         case 1:
         case 2:
@@ -26,7 +30,7 @@ TColorAttr Button::mapColor(uchar styleNum) noexcept {
         case 5:
         case 6:
         case 7:
-            return get_appearance_for_type(CONTROL);
+            return unpressed;
         case 4:
             return get_appearance_for_type(DISABLED);
         case 8:
@@ -34,6 +38,12 @@ TColorAttr Button::mapColor(uchar styleNum) noexcept {
     }
     return TColorAttr();
 }
+
+void Button::setEnabled(bool shouldEnable) {
+    isEnabled = shouldEnable;
+    drawView();
+}
+
 
 TBackground* newBackground(TRect r) {
     return new Background(r);

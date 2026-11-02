@@ -9,19 +9,16 @@
 
 #include "Button.h"
 #include "Label.h"
-#include "Location.h"
-#include "Toggle.h"
+#include "Group.h"
 
+#include <vector>
 
 class ControlWindow : public TDialog {
     private:
         std::vector<PropertyGroup*> propertyGroups;
+        ShuffleSequentialButton* shuffleButton;
     public:
         PlayPauseButton* playPauseButton;
-
-        ShuffleSequentialToggle* shuffleSwitch;
-
-        LocationGroup* location;
 
         ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api);
         ~ControlWindow();
