@@ -1,0 +1,40 @@
+#include "Basics.h"
+
+#include "Appearance.h"
+
+TColorAttr Frame::mapColor(uchar styleNum) noexcept {
+    // TV documentation describes TListViewer color/attr numbers as:
+    // 1: passive frame, 2: passive title, 3: active frame, 4: active title, 5: icons
+    return get_appearance_for_type(NORMAL);
+}
+
+TFrame* newFrame(TRect r) {
+    return new Frame(r);
+}
+
+Button::Button(const TRect& r, TStringView title, ushort command, ushort flags):
+    TButton(r, title, command, flags) {}
+
+
+TColorAttr Button::mapColor(uchar styleNum) noexcept {
+    // Button pallete is:  1) Normal text, 2) Default text, 3) Selected text, 4) Disabled text
+    //                     5) Normal shortcut, 6) Default shortcut, 7) Selected shortcut, 8) Shadow
+    switch(styleNum) {
+        case 1:
+        case 2:
+        case 3:
+        case 5:
+        case 6:
+        case 7:
+            return get_appearance_for_type(CONTROL);
+        case 4:
+            return get_appearance_for_type(DISABLED);
+        case 8:
+            return get_appearance_for_type(OBSCURED);
+    }
+    return TColorAttr();
+}
+
+TBackground* newBackground(TRect r) {
+    return new Background(r);
+}

@@ -7,6 +7,7 @@
 #include "Icon.h"
 #include "Label.h"
 
+#define Uses_TColorAttr
 #define Uses_TListViewer
 #define Uses_TEvent
 #define Uses_TGroup
@@ -23,6 +24,7 @@ class LocationTrailViewer: public TListViewer {
         LocationTrailViewer(const TRect& r, const std::vector<LocationInfo>& trail);
         void getText(char* dest, short item, short maxChars);
         void handleEvent(TEvent& event);
+        virtual TColorAttr mapColor( uchar ) noexcept;
 };
 
 class LocationChooser: public TWindow {

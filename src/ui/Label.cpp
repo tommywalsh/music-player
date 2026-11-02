@@ -1,5 +1,7 @@
 #include "Label.h"
 
+#include "Appearance.h"
+
 TextIndicator::TextIndicator(const TRect& bounds, const UnicodeString& initialText) : TView(bounds), text(initialText) {
     growMode = gfGrowHiX;
 }
@@ -12,10 +14,7 @@ void TextIndicator::setLocked(bool locked) {
 }
 
 void TextIndicator::draw() {
-    const int normalTextPaletteIndex = 0x01;
-    const int lockedTextPaletteIndex = 0x03;
-    auto colorIndex = _isLocked ? lockedTextPaletteIndex : normalTextPaletteIndex;
-    auto style = reverseAttribute(mapColor(colorIndex));
+    auto style = get_appearance_for_type(_isLocked ? LOCKED : HIGHLIGHTED);
 
     auto extent = getExtent();
     auto widgetWidth = extent.b.x - extent.a.x;

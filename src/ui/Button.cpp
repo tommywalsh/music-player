@@ -11,7 +11,7 @@ const char* displayString(bool isPlaying) {
 }
 
 PlayPauseButton::PlayPauseButton(const TRect& r, bool alreadyPlaying):
-    TButton(r, displayString(alreadyPlaying), cmPlayPause, bfNormal),
+    Button(r, displayString(alreadyPlaying), cmPlayPause, bfNormal),
     isPlaying(alreadyPlaying) {}
 
 void PlayPauseButton::updateMode(bool currentlyPlaying) {

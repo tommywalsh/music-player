@@ -1,9 +1,12 @@
 #include "Location.h"
+
+#include "Appearance.h"
+#include "Basics.h"
 #include "Commands.h"
 
-#define Uses_TBackground
 #define Uses_TKeys
 #include <tvision/tv.h>
+
 
 int width(const TRect& r) {
     return r.b.x - r.a.x;
@@ -49,8 +52,24 @@ void LocationTrailViewer::handleEvent(TEvent& event) {
     }
 }
 
+TColorAttr LocationTrailViewer::mapColor(uchar styleNum) noexcept {
+    // TV documentation describes TListViewer color/attr numbers as:
+    // 1: Active, 2: inactive, 3: focused, 4: selected, 5: Divider
+    switch (styleNum) {
+        case 1:
+        case 2:
+        case 5:
+            return get_appearance_for_type(NORMAL);
+        case 3:
+        case 4:
+            return get_appearance_for_type(SELECTED);
+    }
+    return TColorAttr();
+}
+
+
 LocationChooser::LocationChooser(const TRect& bounds, const std::vector<LocationInfo>& locationTrail) :
-    TWindowInit(&LocationChooser::initFrame),
+    TWindowInit(&newFrame),
     TWindow(bounds, 0, wnNoNumber)
 {
     flags = wfClose;
@@ -72,7 +91,6 @@ void LocationChooser::handleEvent(TEvent& event) {
     }
 }
 
-
 LocationPopupIcon::LocationPopupIcon(const TRect& bounds, LocationGroup* parent): ActionIcon(bounds, "↓"_us), parent(parent) {}
 
 namespace {
@@ -82,7 +100,7 @@ namespace {
 LocationGroup::LocationGroup(const TRect& r): TGroup(r), isLocked(false) {
     auto w = width(r);
 
-    auto bg = new TBackground(TRect(0, 0, w, height(r)), ' ');
+    auto bg = new Background(TRect(0, 0, w, height(r)));
     insert(bg);
 
     auto mainTextExt = TRect(2, 0, w-1, 1);

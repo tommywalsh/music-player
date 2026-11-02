@@ -1,8 +1,12 @@
+- Location.h should be slimmer!
+
 - Fix data issues with geography:
    - Names should be good for display (e.g. "Eastern Mass." instead of "eastern_mass")
    - Think about regions (e.g. probably "Europe" should be top-level instead of "austria")
 
 - Investigate using mapColor to avoid using TV's arcane palette system
+
+- Fix crash when using top-level window close icon
 
 Turbo
  - Learn about options flags (e.g ofSelectable, ofPreProcess, etc.)

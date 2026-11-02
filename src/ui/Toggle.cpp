@@ -1,3 +1,4 @@
+#include "Appearance.h"
 #include "utils.h"
 #include "Toggle.h"
 
@@ -44,9 +45,7 @@ ToggleSwitch::ToggleSwitch(const TRect& r, const UnicodeString& offText, const U
 }
 
 void ToggleSwitch::draw() {
-    const int normalTextPaletteIndex = 0x01;
-    const int disabledTextPaletteIndex = 0x02;
-    auto style = mapColor(isEnabled ? normalTextPaletteIndex : disabledTextPaletteIndex);
+    auto style = get_appearance_for_type(isEnabled ? NORMAL : DISABLED);
 
     // This is meant to look like a small knob that slides in a horizontal slot
     // offtext + space + button + slot + space + onText
@@ -90,6 +89,7 @@ void ToggleSwitch::setOn(bool newOn) {
 
 void ToggleSwitch::setEnabled(bool enabled) {
     isEnabled = enabled;
+    drawView();
 }
 
 

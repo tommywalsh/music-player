@@ -1,5 +1,7 @@
 #include "Icon.h"
 
+#include "Appearance.h"
+
 #define Uses_TDrawBuffer
 #define Uses_TKeys
 #include <tvision/tv.h>
@@ -14,12 +16,14 @@ ActionIcon::ActionIcon(const TRect& bounds, const UnicodeString& glyph): TView(b
 
 void ActionIcon::draw() {
     TDrawBuffer b;
-    b.moveCStr(0, iconGlyph.to_utf8_string(), getColor(0x0102));
+    auto style = get_appearance_for_type(isEnabled ? NORMAL : DISABLED);
+    b.moveCStr(0, iconGlyph.to_utf8_string(), style);
     writeLine(0, 0, size.x, size.y, b);
 }
 
 void ActionIcon::enable(bool shouldEnable) {
     isEnabled = shouldEnable;
+    drawView();
 }
 
 void ActionIcon::handleEvent(TEvent& event) {

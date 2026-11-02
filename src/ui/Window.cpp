@@ -1,11 +1,11 @@
 #include "Window.h"
 
-ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
-    TDialog(r, "Controls"), TWindowInit(&ControlWindow::initFrame) {
-    // TODO: Fix layout to look nicer
-    palette = dpBlueDialog;
+#include "Basics.h"
 
-    bandButton = new TButton(TRect(r.a.x+3, r.a.y+4, r.a.x+11, r.a.y+6), "🔒", cmBand, bfNormal);
+ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
+    TDialog(r, "Controls"), TWindowInit(&newFrame) {
+
+    bandButton = new Button(TRect(r.a.x+3, r.a.y+4, r.a.x+11, r.a.y+6), "🔒", cmBand, bfNormal);
     insert(bandButton);
     bandLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+4, r.b.x-4, r.a.y+5), "band"_us);
     insert(bandLabel);
@@ -15,14 +15,14 @@ ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::AP
     songLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+6, r.b.x-4, r.a.y+7), "song"_us);
     insert(songLabel);
 
-    albumButton = new TButton(TRect(r.a.x+3, r.a.y+8, r.a.x+11, r.a.y+10), "🔒", cmAlbum, bfNormal);
+    albumButton = new Button(TRect(r.a.x+3, r.a.y+8, r.a.x+11, r.a.y+10), "🔒", cmAlbum, bfNormal);
     insert(albumButton);
     albumLabel = new TextIndicator(TRect(r.a.x+12, r.a.y+8, r.b.x-4, r.a.y+9), "album"_us);
     insert(albumLabel);
 
     playPauseButton = new PlayPauseButton(TRect(15, 12, 24, 14));
     insert(playPauseButton);
-    auto nextButton = new TButton(TRect(35, 12, 44, 14), "⏭", cmNextSong, bfNormal);
+    auto nextButton = new Button(TRect(35, 12, 44, 14), "⏭", cmNextSong, bfNormal);
     insert(nextButton);
 
     shuffleSwitch = new ShuffleSequentialToggle(TRect(18, 15, 38, 16), api);

@@ -1,9 +1,8 @@
 #pragma once
 
-#define Uses_TButton
-#include <tvision/tv.h>
+#include "Basics.h"
 
-class PlayPauseButton : public TButton {
+class PlayPauseButton : public Button {
         bool isPlaying;
     public:
         PlayPauseButton(const TRect& r, bool alreadyPlaying = false);
