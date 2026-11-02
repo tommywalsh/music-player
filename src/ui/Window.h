@@ -14,17 +14,10 @@
 
 
 class ControlWindow : public TDialog {
+    private:
+        std::vector<PropertyGroup*> propertyGroups;
     public:
         PlayPauseButton* playPauseButton;
-
-        TButton* bandButton;
-        TextIndicator* bandLabel;
-
-        TextIndicator* yearLabel;
-        TextIndicator* songLabel;
-
-        TButton* albumButton;
-        TextIndicator* albumLabel;
 
         ShuffleSequentialToggle* shuffleSwitch;
 
@@ -32,4 +25,7 @@ class ControlWindow : public TDialog {
 
         ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api);
         ~ControlWindow();
+
+        void onSongChange(const SongInfo& song);
+        void onModeChange(const PlayMode& mode);
 };

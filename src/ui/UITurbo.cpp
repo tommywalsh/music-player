@@ -89,45 +89,12 @@ public:
     }
 
     void updateSong(const SongInfo& songInfo) {
-        controlWindow->bandLabel->setText(songInfo.bandName);
-        controlWindow->songLabel->setText(songInfo.name);
-        if (songInfo.albumInfo) {
-            controlWindow->albumLabel->setText(songInfo.albumInfo->albumName);
-        } else {
-            controlWindow->albumLabel->setText("<unknown>"_us);
-        }
-        if (songInfo.year) {
-            controlWindow->yearLabel->setText(*songInfo.year);
-        }
-        controlWindow->location->onSongChange(songInfo);
+        controlWindow->onSongChange(songInfo);
     }
 
     void updateMode(PlayMode mode) {
         currentMode = mode;
-        switch (mode.major) {
-            case FULL:
-                controlWindow->bandLabel->setLocked(false);
-                controlWindow->albumLabel->setLocked(false);
-                controlWindow->yearLabel->setLocked(false);
-                break;
-            case BAND:
-                controlWindow->bandLabel->setLocked(true);
-                controlWindow->albumLabel->setLocked(false);
-                controlWindow->yearLabel->setLocked(false);
-                break;
-            case ALBUM:
-                controlWindow->bandLabel->setLocked(false);
-                controlWindow->albumLabel->setLocked(true);
-                controlWindow->yearLabel->setLocked(false);
-                break;
-            case YEAR:
-                controlWindow->bandLabel->setLocked(false);
-                controlWindow->albumLabel->setLocked(false);
-                controlWindow->yearLabel->setLocked(true);
-                break;
-        }
-
-        controlWindow->location->onModeChange(mode);
+        controlWindow->onModeChange(mode);
 
         switch (mode.minor) {
             case SHUFFLE:

@@ -8,6 +8,23 @@
 #include <tvision/tv.h>
 
 
+class LocationTrailViewer: public TListViewer {
+    std::vector<LocationInfo> trail;
+    public:
+        LocationTrailViewer(const TRect& r, const std::vector<LocationInfo>& trail);
+        void getText(char* dest, short item, short maxChars);
+        void handleEvent(TEvent& event);
+        virtual TColorAttr mapColor( uchar ) noexcept;
+};
+
+class LocationChooser: public TWindow {
+        LocationTrailViewer* trailViewer;
+    public:
+        LocationChooser(const TRect& bounds, const std::vector<LocationInfo>& locationTrail);
+        void handleEvent(TEvent& event);
+};
+
+
 int width(const TRect& r) {
     return r.b.x - r.a.x;
 }
@@ -91,43 +108,95 @@ void LocationChooser::handleEvent(TEvent& event) {
     }
 }
 
-LocationPopupIcon::LocationPopupIcon(const TRect& bounds, LocationGroup* parent): ActionIcon(bounds, "↓"_us), parent(parent) {}
+
+class SelectRequestIcon: public ActionIcon {
+    PropertyGroup* parent;
+    public:
+        SelectRequestIcon(const TRect& bounds, PropertyGroup* parent): ActionIcon(bounds, "┅"_us), parent(parent) {}
+        void doAction() {
+            parent->onSelectRequest();
+        }
+};
+
+class PropertyLockIcon: public ActionIcon {
+        PropertyGroup* parent;
+    public:
+        PropertyLockIcon(const TRect& bounds, PropertyGroup* parent): ActionIcon(bounds, "🗝"_us), parent(parent) {}
+        void doAction() {
+            parent->onLockToggleRequest();
+        }
+};
+
 
 namespace {
     auto UNKNOWN_LOCATION = "<unknown location>"_us;
 }
 
-LocationGroup::LocationGroup(const TRect& r): TGroup(r), isLocked(false) {
-    auto w = width(r);
+PropertyGroup::PropertyGroup(int left, int top, int right, bool canSelect):  TGroup(TRect(left, top, right, top+1)) {
+    auto w = right - left;
 
-    auto bg = new Background(TRect(0, 0, w, height(r)));
+    auto bg = new Background(TRect(0, 0, w, 1));
     insert(bg);
 
-    auto mainTextExt = TRect(2, 0, w-1, 1);
-    mainText = new TextIndicator(mainTextExt, UNKNOWN_LOCATION);
+    auto mainTextExt = TRect(3, 0, w-4, 1);
+    mainText = new TextIndicator(mainTextExt, ""_us);
+    mainText->growMode = gfGrowHiX;
     insert(mainText);
 
     auto lockExt = TRect(0, 0, 2, 1);
-    lockRequest = new LocationLockIcon(lockExt, this);
+    lockRequest = new PropertyLockIcon(lockExt, this);
     insert(lockRequest);
 
-    auto srExt = TRect(width(r)-1, 0, w, 1);
-    selectRequest = new LocationPopupIcon(srExt, this);
-    insert(selectRequest);
+    if (canSelect) {
+        auto srExt = TRect(w-3, 0, w-1, 1);
+        selectRequest = new SelectRequestIcon(srExt, this);
+        selectRequest->growMode = gfGrowLoX | gfGrowHiX;
+        insert(selectRequest);
+    }
 }
 
-void LocationGroup::onLocationChooseRequest() {
+void PropertyGroup::onSelectRequest() {
     auto ext = getBounds();
-    TRect r(ext.a.x, ext.a.y, ext.b.x, ext.a.y+9);
-    auto popup = new LocationChooser(r, locationTrail);
-    owner->execView(popup);
-    destroy(popup);
+    TRect r(ext.a.x, ext.a.y, ext.b.x, ext.a.y+9); // TODO: Why 9?
+    auto popup = newSelectionWindow(r);
+    if (popup) {
+        owner->execView(popup);
+        destroy(popup);
+    }
 }
+
+void PropertyGroup::setLocked(bool shouldLock) {
+    mainText->setLocked(shouldLock);
+}
+
+void PropertyGroup::enableLocking(bool shouldEnable) {
+    lockRequest->enable(shouldEnable);
+}
+
+void PropertyGroup::enableSelection(bool shouldEnable) {
+    if (selectRequest) {
+        selectRequest->enable(shouldEnable);
+    }
+}
+
+
+bool PropertyGroup::isLocked() {
+    return mainText->isLocked();
+}
+
+void PropertyGroup::setText(const UnicodeString& text) {
+    mainText->setText(text);
+}
+
+
+LocationGroup::LocationGroup(int left, int top, int right): PropertyGroup(left, top, right, true) {
+}
+
 
 void LocationGroup::onLockToggleRequest() {
     TEvent e;
     e.what = evCommand;
-    if (mainText->isLocked()) {
+    if (isLocked()) {
         e.message.command = cmFull;
     } else if (currentLocation) {
         e.message.command = cmLockLocation;
@@ -136,48 +205,81 @@ void LocationGroup::onLockToggleRequest() {
     putEvent(e);
 }
 
+TWindow* LocationGroup::newSelectionWindow(const TRect& r) {
+    return new LocationChooser(r, locationTrail);
+}
+
+
 void LocationGroup::onSongChange(const SongInfo& song) {
     locationTrail = song.locationTrail;
-    if (!isLocked) {
+    if (!isLocked()) {
         // Figure out the preferred "current location" based on the song
         if (locationTrail.empty()) {
             currentLocation = std::optional<LocationInfo>();
-            lockRequest->enable(false);
-            mainText->setText(UNKNOWN_LOCATION);
+            enableLocking(false);
+            setText(UNKNOWN_LOCATION);
         } else {
             currentLocation = locationTrail.back();
-            lockRequest->enable(true);
-            mainText->setText(currentLocation->name);
+            enableLocking(true);
+            setText(currentLocation->name);
         }
     } else {
         // If we're locked, we do not change the "current location"
-        lockRequest->enable(true);
+        enableLocking(true);
     }
 
     // Only enable the picklist if the band has more than one location to choose from
-    selectRequest->enable(locationTrail.size() > 1);
+    enableSelection(locationTrail.size() > 1);
 }
 
 void LocationGroup::onModeChange(const PlayMode& mode) {
     if (mode.major == LOCATION) {
-        isLocked = true;
+        setLocked(true);
         currentLocation = std::any_cast<LocationInfo>(mode.info);
-        mainText->setText(currentLocation->name);
-        lockRequest->enable(true);
+        setText(currentLocation->name);
+        enableLocking(true);
     } else {
-        isLocked = false;
+        setLocked(false);
     }
-    mainText->setLocked(isLocked);
-
-}
-
-void LocationPopupIcon::doAction() {
-    parent->onLocationChooseRequest();
 }
 
 
-LocationLockIcon::LocationLockIcon(const TRect& r, LocationGroup* parent) : ActionIcon(r, "🔒"_us), parent(parent) {}
+ModeTogglePropertyGroup::ModeTogglePropertyGroup(int left, int top, int right, MajorMode mode, int toggleCommand) :
+    PropertyGroup(left, top, right, false), mode(mode), command(toggleCommand)
+    {}
 
-void LocationLockIcon::doAction() {
-    parent->onLockToggleRequest();
+void ModeTogglePropertyGroup::onLockToggleRequest() {
+    TEvent e;
+    e.what = evCommand;
+    if (isLocked()) {
+        e.message.command = cmFull;
+    } else {
+        e.message.command = command;
+    }
+    putEvent(e);
+}
+
+void ModeTogglePropertyGroup::onSongChange(const SongInfo& song) {
+    setText(getPropertyText(song));
+}
+
+void ModeTogglePropertyGroup::onModeChange(const PlayMode& newMode) {
+    setLocked(newMode.major == mode);
+}
+
+
+UnicodeString AlbumGroup::getPropertyText(const SongInfo& song) {
+    static const UnicodeString unknown = "<unknown album>"_us;
+    if (song.albumInfo) {
+        return song.albumInfo->albumName;
+    }
+    return unknown;
+}
+
+UnicodeString YearGroup::getPropertyText(const SongInfo& song) {
+    static const UnicodeString unknown = "<unknown year>"_us;
+    if (song.year) {
+        return *song.year;
+    }
+    return unknown;
 }

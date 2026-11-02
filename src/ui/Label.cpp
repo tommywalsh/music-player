@@ -3,7 +3,7 @@
 #include "Appearance.h"
 
 TextIndicator::TextIndicator(const TRect& bounds, const UnicodeString& initialText) : TView(bounds), text(initialText) {
-    growMode = gfGrowHiX;
+    //growMode = gfGrowHiX;
 }
 
 void TextIndicator::setLocked(bool locked) {

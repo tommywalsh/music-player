@@ -17,7 +17,7 @@ ActionIcon::ActionIcon(const TRect& bounds, const UnicodeString& glyph): TView(b
 void ActionIcon::draw() {
     TDrawBuffer b;
     auto style = get_appearance_for_type(isEnabled ? NORMAL : DISABLED);
-    b.moveCStr(0, iconGlyph.to_utf8_string(), style);
+    b.moveCStr(0, iconGlyph.to_utf8_string() + " ", style);
     writeLine(0, 0, size.x, size.y, b);
 }
 

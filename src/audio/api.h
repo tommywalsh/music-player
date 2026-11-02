@@ -9,6 +9,7 @@
 #include <any>
 
 enum MajorMode {
+    NONE,
     FULL,
     BAND,
     ALBUM,

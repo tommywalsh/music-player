@@ -18,54 +18,95 @@
 #include <vector>
 #include <optional>
 
-class LocationTrailViewer: public TListViewer {
-    std::vector<LocationInfo> trail;
+class PropertyGroup: public TGroup {
+    private:
+        TextIndicator* mainText;
+        ActionIcon* lockRequest;
+        ActionIcon* selectRequest;
+
+    protected:
+        void setLocked(bool shouldLock);
+        void enableLocking(bool shouldEnable);
+        bool isLocked();
+
+        void enableSelection(bool shouldEnable);
+
+        void setText(const UnicodeString& text);
+
     public:
-        LocationTrailViewer(const TRect& r, const std::vector<LocationInfo>& trail);
-        void getText(char* dest, short item, short maxChars);
-        void handleEvent(TEvent& event);
-        virtual TColorAttr mapColor( uchar ) noexcept;
+        PropertyGroup(int left, int top, int right, bool canSelect);
+
+        void onSelectRequest();
+
+        virtual void onLockToggleRequest() = 0;
+        virtual TWindow* newSelectionWindow(const TRect& bounds) = 0;
+        virtual void onSongChange(const SongInfo& song) = 0;
+        virtual void onModeChange(const PlayMode& mode) = 0;
 };
 
-class LocationChooser: public TWindow {
-        LocationTrailViewer* trailViewer;
+class ModeTogglePropertyGroup: public PropertyGroup {
+    private:
+        MajorMode mode;
+        int command;
     public:
-        LocationChooser(const TRect& bounds, const std::vector<LocationInfo>& locationTrail);
-        void handleEvent(TEvent& event);
+        ModeTogglePropertyGroup(int left, int top, int right, MajorMode mode, int toggleCommand);
+
+        void onLockToggleRequest();
+        TWindow* newSelectionWindow(const TRect&) {return nullptr;}
+
+        void onSongChange(const SongInfo& song);
+        void onModeChange(const PlayMode& mode);
+
+        virtual UnicodeString getPropertyText(const SongInfo& song) = 0;
 };
 
-class LocationPopupIcon;
-class LocationLockIcon;
 
-struct LocationGroup: TGroup {
+
+class LocationGroup: public PropertyGroup {
     std::vector<LocationInfo> locationTrail;
     std::optional<LocationInfo> currentLocation;
-    bool isLocked;
     public:
-        // TODO: Make private?
-        TextIndicator* mainText;
-        LocationLockIcon* lockRequest;
-        LocationPopupIcon* selectRequest;
+        LocationGroup(int left, int top, int right);
 
-        LocationGroup(const TRect& r);
-
-        void onLocationChooseRequest();
         void onLockToggleRequest();
+        TWindow* newSelectionWindow(const TRect&);
 
         void onSongChange(const SongInfo& song);
         void onModeChange(const PlayMode& mode);
 };
 
-class LocationPopupIcon: public ActionIcon {
-        LocationGroup* parent;
+
+
+class BandGroup: public ModeTogglePropertyGroup {
     public:
-        LocationPopupIcon(const TRect& bounds, LocationGroup* parent);
-        void doAction();
+        BandGroup(int left, int top, int right):
+            ModeTogglePropertyGroup(left, top, right, BAND, cmBand)
+            {}
+        UnicodeString getPropertyText(const SongInfo& song) {return song.bandName;}
 };
 
-class LocationLockIcon: public ActionIcon {
-        LocationGroup* parent;
+
+class AlbumGroup: public ModeTogglePropertyGroup {
     public:
-        LocationLockIcon(const TRect& bounds, LocationGroup* parent);
-        void doAction();
+        AlbumGroup(int left, int top, int right):
+        ModeTogglePropertyGroup(left, top, right, ALBUM, cmAlbum)
+        {}
+    UnicodeString getPropertyText(const SongInfo& song);
+};
+
+class YearGroup: public ModeTogglePropertyGroup {
+    public:
+        YearGroup(int left, int top, int right):
+        ModeTogglePropertyGroup(left, top, right, YEAR, cmYear)
+        {}
+    UnicodeString getPropertyText(const SongInfo& song);
+};
+
+class SongGroup: public ModeTogglePropertyGroup {
+    public:
+        SongGroup(int left, int top, int right):
+        // TODO: Actually lock on a single song!
+        ModeTogglePropertyGroup(left, top, right, NONE, cmDoNothing)
+        {}
+    UnicodeString getPropertyText(const SongInfo& song) {return song.name;}
 };
