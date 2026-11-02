@@ -8,7 +8,8 @@
 - Probably should not allow closing the top-level window
   - In fact, desktop should maybe have one "maximized" window at all times?
 
-- Handle year ordinal correctly when playing band sequential
+- Fix crash when changing song immediately after switching to sequential band mode
+  (without ever changing song in shuffle mode)
 
 Turbo
  - Learn about options flags (e.g ofSelectable, ofPreProcess, etc.)

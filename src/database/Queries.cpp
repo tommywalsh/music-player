@@ -190,7 +190,7 @@ bool OrderedSongsForAlbumQuery::process_row(sqlite3_stmt* stmt) {
 }
 
 std::string OrderedSongsForBandQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE bandId = ? ORDER BY year, trackIndex";
+    return BASE_SONG_SELECT + "WHERE bandId = ? ORDER BY year, yearOrdinal, trackIndex";
 }
 
 void OrderedSongsForBandQuery::rebind_query_params(sqlite3_stmt* stmt) {
