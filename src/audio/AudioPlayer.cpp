@@ -170,6 +170,8 @@ void AudioPlayer::request_major_mode_change(ProviderRequest request) {
         provider = providerRepository.get_shuffle_provider();
     } else if (majorMode == LOCATION && id) {
         provider = providerRepository.get_location_provider(*id);
+    } else if (majorMode == SONG) {
+        provider = providerRepository.get_single_song_provider(currentSong.id);
     }
     controller->react_to_mode_change(provider->get_play_mode());
 }

@@ -4,7 +4,7 @@
 #include "Button.h"
 
 ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
-    TDialog(r, "Controls"), TWindowInit(&newFrame) {
+    TDialog(r, "Music Player Of The People"), TWindowInit(&newFrame) {
 
     flags &= (~wfClose);
 

@@ -139,6 +139,14 @@ bool SingleSongQuery::process_row(sqlite3_stmt *stmt) {
      return false; // Always ask for only one song
 }
 
+std::string SongQuery::get_query_text() {
+    return BASE_SONG_SELECT + "WHERE id = ?";
+}
+
+void SongQuery::rebind_query_params(sqlite3_stmt *stmt) {
+    sqlite3_bind_int(stmt, 1, songId);
+}
+
 std::string RandomSongQuery::get_query_text() {
     return BASE_SONG_SELECT + "ORDER BY random()";
 }

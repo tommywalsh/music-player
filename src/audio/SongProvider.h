@@ -28,4 +28,5 @@ class ProviderRepository {
         std::shared_ptr<SongProvider> get_album_provider(int albumId, int initialSongId);
         std::shared_ptr<SongProvider> get_year_provider(int year);
         std::shared_ptr<SongProvider> get_location_provider(int locationId);
+        std::shared_ptr<SongProvider> get_single_song_provider(int songId);
 };

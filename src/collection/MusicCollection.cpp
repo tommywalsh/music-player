@@ -137,6 +137,11 @@ SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong, const
     return songInfo;
 }
 
+
+SongInfo MusicCollection::get_song(int songId) {
+    return dbToInfo(impl->db, impl->db->get_song(songId), impl->lonelyLocations);
+}
+
 SongInfo MusicCollection::get_random_song() {
     DBSong dbSong;
     switch (random_integer(0,3)) {

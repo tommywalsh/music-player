@@ -105,8 +105,7 @@ class YearGroup: public ModeTogglePropertyGroup {
 class SongGroup: public ModeTogglePropertyGroup {
     public:
         SongGroup(int left, int top, int right):
-        // TODO: Actually lock on a single song!
-        ModeTogglePropertyGroup(left, top, right, NONE, cmDoNothing)
+        ModeTogglePropertyGroup(left, top, right, SONG, cmSong)
         {}
     UnicodeString getPropertyText(const SongInfo& song) {return song.name;}
 };

@@ -43,6 +43,7 @@ class MusicDatabaseImpl {
         RandomBandQuery randomBandQuery;
         AlbumQuery albumQuery;
         RandomAlbumQuery randomAlbumQuery;
+        SongQuery songQuery;
         RandomSongQuery randomSongQuery;
         RandomSongForBandQuery randomSongForBandQuery;
         RandomSongForAlbumQuery randomSongForAlbumQuery;
@@ -63,6 +64,7 @@ class MusicDatabaseImpl {
             allQueries.push_back(&randomBandQuery);
             allQueries.push_back(&albumQuery);
             allQueries.push_back(&randomAlbumQuery);
+            allQueries.push_back(&songQuery);
             allQueries.push_back(&randomSongQuery);
             allQueries.push_back(&randomSongForBandQuery);
             allQueries.push_back(&randomSongForAlbumQuery);
@@ -129,6 +131,12 @@ DBAlbum MusicDatabase::get_random_album() {
 DBBand MusicDatabase::get_random_band() {
     impl->randomBandQuery.run(cx);
     return impl->randomBandQuery.get_band();
+}
+
+DBSong MusicDatabase::get_song(int songId) {
+    impl->songQuery.set_song_id(songId);
+    impl->songQuery.run(cx);
+    return impl->songQuery.get_song();
 }
 
 DBSong MusicDatabase::get_random_song_from_entire_database() {

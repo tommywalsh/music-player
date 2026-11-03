@@ -204,6 +204,27 @@ class BandProvider: public SongProvider {
         }
 };
 
+class SingleSongProvider: public SongProvider {
+    SongInfo song;
+
+    public:
+        SingleSongProvider(MusicCollection& collection, int songId) {
+            song = collection.get_song(songId);
+        }
+
+        virtual SongInfo current_song() {
+            return song;
+        }
+
+        virtual bool advance() {
+            return true;
+        }
+
+        virtual PlayMode get_play_mode() {
+            return(PlayMode(SONG, SEQUENTIAL, false));
+        }
+};
+
 
 
 std::shared_ptr<SongProvider> ProviderRepository::get_shuffle_provider() {
@@ -224,4 +245,8 @@ std::shared_ptr<SongProvider> ProviderRepository::get_year_provider(int year) {
 
 std::shared_ptr<SongProvider> ProviderRepository::get_location_provider(int locationId) {
     return std::make_shared<LocationProvider>(collection, locationId);
+}
+
+std::shared_ptr<SongProvider> ProviderRepository::get_single_song_provider(int songId) {
+    return std::make_shared<SingleSongProvider>(collection, songId);
 }

@@ -51,6 +51,7 @@ class MusicCollection {
         MusicCollection(const std::filesystem::path& dbFile);
         ~MusicCollection();
 
+        SongInfo get_song(int songId);
         SongInfo get_random_song();
         SongInfo get_random_song_for_band(int bandId);
         SongInfo get_random_song_for_album(int albumId);

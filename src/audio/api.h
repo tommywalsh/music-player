@@ -14,6 +14,7 @@ enum MajorMode {
     BAND,
     ALBUM,
     YEAR,
+    SONG,
     LOCATION
 };
 

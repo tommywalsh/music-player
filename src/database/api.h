@@ -72,6 +72,7 @@ class MusicDatabase : public Database {
         DBAlbum get_album(int albumId);
         DBAlbum get_random_album();
 
+        DBSong get_song(int songId);
         DBSong get_random_song_from_entire_database();
 
         DBSong get_random_song_for_band(int bandId);

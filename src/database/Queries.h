@@ -90,6 +90,15 @@ class SingleSongQuery : public SelectQuery {
         DBSong get_song() {return song;}
 };
 
+class SongQuery: public SingleSongQuery {
+    private:
+        int songId;
+    public:
+        void set_song_id(int songId) {this->songId = songId;}
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+};
+
 class RandomSongQuery: public SingleSongQuery {
     std::string get_query_text();
     void rebind_query_params(sqlite3_stmt* stmt) {}

@@ -162,6 +162,10 @@ void UIApplication::handleEvent( TEvent& event )
                 api->switch_provider((currentMode.major == YEAR) ? FULL : YEAR);
                 break;
 
+            case cmSong:
+                api->switch_provider((currentMode.major == SONG) ? FULL : SONG);
+                break;
+
             case cmLockLocation:
                 api->switch_provider(ProviderRequest(LOCATION, event.message.infoLong));
                 break;

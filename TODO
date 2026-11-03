@@ -1,8 +1,8 @@
+- dbToInfo should be a member function on impl
+   - but maybe wait for year popup first so we know if we need to bother tracking lonely locations
 
 - Maybe introduce a pure virtual interface for handling song/mode/playing changes?
    - All UI components implement them, and message just gets sent everywhere?
-
-- Add song lock option (which is weird, but maybe you want it sometimes?)
 
 - Add popups for other controls
   - Start with album first, which is easiest
