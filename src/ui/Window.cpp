@@ -6,6 +6,8 @@
 ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api):
     TDialog(r, "Controls"), TWindowInit(&newFrame) {
 
+    flags &= (~wfClose);
+
     auto w = r.b.x - r.a.x;
 
     auto bandGroup = new BandGroup(3, 4, w-3);
