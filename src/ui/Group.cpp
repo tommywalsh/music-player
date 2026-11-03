@@ -4,14 +4,16 @@
 #include "Basics.h"
 #include "Commands.h"
 
+#include <set>
+
 #define Uses_TKeys
 #include <tvision/tv.h>
 
 
 class LocationTrailViewer: public TListViewer {
-    std::vector<LocationInfo> trail;
+    std::vector<LocationInfo> locations;
     public:
-        LocationTrailViewer(const TRect& r, const std::vector<LocationInfo>& trail);
+        LocationTrailViewer(const TRect& r, std::vector<std::vector<LocationInfo>> trails, TScrollBar* hsb, TScrollBar* vsb);
         void getText(char* dest, short item, short maxChars);
         void handleEvent(TEvent& event);
         virtual TColorAttr mapColor( uchar ) noexcept;
@@ -20,7 +22,7 @@ class LocationTrailViewer: public TListViewer {
 class LocationChooser: public TWindow {
         LocationTrailViewer* trailViewer;
     public:
-        LocationChooser(const TRect& bounds, const std::vector<LocationInfo>& locationTrail);
+        LocationChooser(const TRect& bounds, const std::vector<std::vector<LocationInfo>>& locationTrails);
         void handleEvent(TEvent& event);
 };
 
@@ -34,25 +36,30 @@ int height(const TRect& r) {
 }
 
 
-LocationTrailViewer::LocationTrailViewer(const TRect& r, const std::vector<LocationInfo>& trail) :
-    TListViewer(r, 1, nullptr, nullptr),
-    trail(trail) {
-        setRange(trail.size());
-        focusItem(trail.size() - 1);
-        std::size_t maxSize = 1;
-        for (auto item: trail) {
-            maxSize = std::max(maxSize, item.name.glyph_length());
+LocationTrailViewer::LocationTrailViewer(const TRect& r, std::vector<std::vector<LocationInfo>> trails, TScrollBar* hsb, TScrollBar* vsb) :
+    TListViewer(r, 1, hsb, vsb) {
+        std::set<int> alreadyInserted;
+        for (auto trail: trails) {
+            for (auto loc: trail) {
+                auto id = loc.id;
+                if (!alreadyInserted.contains(id)) {
+                    locations.push_back(loc);
+                    alreadyInserted.insert(id);
+                }
+            }
         }
+        setRange(locations.size());
+        focusItem(locations.size() - 1);
     }
 
 void LocationTrailViewer::getText(char* dest, short item, short maxChars) {
-    strncpy(dest, trail[item].name.to_utf8_string().c_str(), maxChars);
+    strncpy(dest, locations[item].name.to_utf8_string().c_str(), maxChars);
 }
 
 void LocationTrailViewer::handleEvent(TEvent& event) {
     if((event.what == evMouseDown && (event.mouse.eventFlags & meDoubleClick)) ||
         (event.what == evKeyDown && event.keyDown.keyCode == kbEnter)) {
-            auto item = trail[focused];
+            auto item = locations[focused];
             TEvent e;
             e.what = evCommand;
             e.message.command = cmLockLocation;
@@ -85,15 +92,19 @@ TColorAttr LocationTrailViewer::mapColor(uchar styleNum) noexcept {
 }
 
 
-LocationChooser::LocationChooser(const TRect& bounds, const std::vector<LocationInfo>& locationTrail) :
+LocationChooser::LocationChooser(const TRect& bounds, const std::vector<std::vector<LocationInfo>>& locationTrails) :
     TWindowInit(&newFrame),
     TWindow(bounds, 0, wnNoNumber)
 {
     flags = wfClose;
 
     auto ext = getExtent();
+
+    auto vsb = new ScrollBar(TRect(ext.b.x-1, ext.a.y+2, ext.b.x, ext.b.y-2));
+    insert(vsb);
+
     ext.grow(-1, -1);
-    auto trailViewer = new LocationTrailViewer(ext, locationTrail);
+    auto trailViewer = new LocationTrailViewer(ext, locationTrails, nullptr, vsb);
     insert(trailViewer);
 }
 
@@ -157,7 +168,7 @@ PropertyGroup::PropertyGroup(int left, int top, int right, bool canSelect):  TGr
 
 void PropertyGroup::onSelectRequest() {
     auto ext = getBounds();
-    TRect r(ext.a.x, ext.a.y, ext.b.x, ext.a.y+9); // TODO: Why 9?
+    TRect r(ext.a.x+3, ext.a.y, ext.b.x-4, ext.a.y+9); // TODO: Why 9?
     auto popup = newSelectionWindow(r);
     if (popup) {
         owner->execView(popup);
@@ -206,20 +217,31 @@ void LocationGroup::onLockToggleRequest() {
 }
 
 TWindow* LocationGroup::newSelectionWindow(const TRect& r) {
-    return new LocationChooser(r, locationTrail);
+    return new LocationChooser(r, locationTrails);
 }
 
 
+bool hasMultipleLocations(const std::vector<std::vector<LocationInfo>>& locationTrails) {
+    int count = 0;
+    for (auto trail: locationTrails) {
+        for (auto item: trail) {
+            ++count;
+            if (count > 1) return true;
+        }
+    }
+    return false;
+}
+
 void LocationGroup::onSongChange(const SongInfo& song) {
-    locationTrail = song.locationTrail;
+    locationTrails = song.locationTrails;
     if (!isLocked()) {
         // Figure out the preferred "current location" based on the song
-        if (locationTrail.empty()) {
+        if (locationTrails.empty()) {
             currentLocation = std::optional<LocationInfo>();
             enableLocking(false);
             setText(UNKNOWN_LOCATION);
         } else {
-            currentLocation = locationTrail.back();
+            currentLocation = locationTrails.front().back();
             enableLocking(true);
             setText(currentLocation->name);
         }
@@ -229,7 +251,7 @@ void LocationGroup::onSongChange(const SongInfo& song) {
     }
 
     // Only enable the picklist if the band has more than one location to choose from
-    enableSelection(locationTrail.size() > 1);
+    enableSelection(hasMultipleLocations(locationTrails));
 }
 
 void LocationGroup::onModeChange(const PlayMode& mode) {

@@ -40,7 +40,7 @@ struct SongInfo {
     UnicodeString bandName;
     int bandId;
     UnicodeString uri;
-    std::vector<LocationInfo> locationTrail;
+    std::vector<std::vector<LocationInfo>> locationTrails;
 };
 
 

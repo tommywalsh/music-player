@@ -6,6 +6,7 @@
 #define Uses_TButton
 #define Uses_TFrame
 #define Uses_TRect
+#define Uses_TScrollBar
 #include <tvision/tv.h>
 
 /*
@@ -44,3 +45,9 @@ class Background: public TBackground {
 };
 
 TBackground* newBackground(TRect r);
+
+class ScrollBar : public TScrollBar {
+    public:
+        ScrollBar(const TRect& r);
+        virtual TColorAttr mapColor(uchar) noexcept;
+};

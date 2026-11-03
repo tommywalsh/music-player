@@ -248,11 +248,6 @@ class NewSongProcessor : public MessageProcessor {
         NewSongProcessor(const SongInfo& info): songInfo(info) {}
         void process(UIApplication* app) {
             app->updateSong(songInfo);
-            log() << "UI reporting: ";
-            for (auto loc: songInfo.locationTrail) {
-                log() << loc.name.to_utf8_string() << " ";
-            }
-            log() << "\n";
         }
 };
 

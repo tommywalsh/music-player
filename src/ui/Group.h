@@ -63,7 +63,7 @@ class ModeTogglePropertyGroup: public PropertyGroup {
 
 
 class LocationGroup: public PropertyGroup {
-    std::vector<LocationInfo> locationTrail;
+    std::vector<std::vector<LocationInfo>> locationTrails;
     std::optional<LocationInfo> currentLocation;
     public:
         LocationGroup(int left, int top, int right);

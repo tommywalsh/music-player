@@ -46,7 +46,7 @@ std::set<T> set_diff(const std::set<T>& bigSet, const std::set<T>& littleSet) {
     return diffSet;
 }
 
-std::vector<LocationInfo> get_location_trail_for_band(std::shared_ptr<MusicDatabase> db, int bandId, const std::set<int>& lonelyLocations) {
+std::vector<std::vector<LocationInfo>> get_location_trails_for_band(std::shared_ptr<MusicDatabase> db, int bandId, const std::set<int>& lonelyLocations) {
 
     // First, get all of the raw locations from the database
     auto locs = db->get_locations_for_band(bandId);
@@ -76,32 +76,32 @@ std::vector<LocationInfo> get_location_trail_for_band(std::shared_ptr<MusicDatab
     auto nonParentIds = set_diff(populatedLocationIds, parentIds);
 
 
-    // The MCotP database supports bands with more than one smallest location
-    // (For example, "supergroups" where different band members are from different places)
-    // However, we are restricting the app to only deal with one for the sake of simpler UIs.
-    // So, we just choose whatever ID ended up first in our list and keep pushing parent IDs onto a stack until we
-    // reach the last parent.
-    std::stack<int> appLocationIds;
-    if(!nonParentIds.empty()) {
-        std::optional<int> locationId{*(nonParentIds.begin())};
-        while (locationId) {
-            appLocationIds.push(*locationId);
-            auto loc = populatedLocations.find(*locationId)->second;
-            locationId = loc.parentId;
+    // We have to work backwards from non-parents, so we use a stack...
+    std::vector<std::stack<int>> trailIdStacks;
+    for (auto leafId: nonParentIds) {
+        std::stack<int> thisTrailIds;
+        std::optional<int> id(leafId);
+        while (id) {
+            thisTrailIds.push(*id);
+            id = populatedLocations.find(*id)->second.parentId;
         }
+        trailIdStacks.push_back(thisTrailIds);
     }
 
-
-    // Finally, construct the trail, starting with the LARGEST location
-    std::vector<LocationInfo> appLocations;
-    while (!appLocationIds.empty()) {
-        auto locId = appLocationIds.top();
-        auto dbLocation = populatedLocations.find(locId)->second;
-        appLocations.push_back(LocationInfo(dbLocation.id, dbLocation.name));
-        appLocationIds.pop();
+    // ... which lets us work forwards again as we construct LocationInfos to put into trails
+    std::vector<std::vector<LocationInfo>> locationTrails;
+    for (auto idStack: trailIdStacks) {
+        std::vector<LocationInfo> trail;
+        while (!idStack.empty()) {
+            auto id = idStack.top();
+            idStack.pop();
+            auto loc = populatedLocations.find(id)->second;
+            trail.push_back(LocationInfo(loc.id, loc.name));
+        }
+        locationTrails.push_back(trail);
     }
 
-    return appLocations;
+    return locationTrails;
 }
 
 LocationInfo MusicCollection::get_location_with_id(int locationId) {
@@ -121,7 +121,7 @@ SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong, const
     // Band-specific info
     auto dbBand = db->get_band(dbSong.bandId);
     songInfo.bandName = dbBand.name;
-    songInfo.locationTrail = get_location_trail_for_band(db, dbSong.bandId, lonelyLocations);
+    songInfo.locationTrails = get_location_trails_for_band(db, dbSong.bandId, lonelyLocations);
 
     // Album-specific info
     if (dbSong.albumId) {

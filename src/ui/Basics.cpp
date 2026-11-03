@@ -48,3 +48,17 @@ void Button::setEnabled(bool shouldEnable) {
 TBackground* newBackground(TRect r) {
     return new Background(r);
 }
+
+ScrollBar::ScrollBar(const TRect& r): TScrollBar(r) {
+    options |= ofPostProcess; // for keyboard handling
+}
+
+
+TColorAttr ScrollBar::mapColor(uchar styleNum) noexcept {
+    // Palette: 1) page areas, 2) arrows, 3) indicator
+    if (styleNum == 3) {
+        return get_appearance_for_type(HIGHLIGHTED);
+    } else {
+        return get_appearance_for_type(NORMAL);
+    }
+}

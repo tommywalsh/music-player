@@ -1,5 +1,16 @@
+
 - Maybe introduce a pure virtual interface for handling song/mode/playing changes?
    - All UI components implement them, and message just gets sent everywhere?
+
+- Add song lock option (which is weird, but maybe you want it sometimes?)
+
+- Add popups for other controls
+  - Start with album first, which is easiest
+  - This will require DB access from UI instead of relying on SongInfo to contain all info we need
+  - Maybe SongInfo should only contain the current location?
+      - This is the currently-locked location, if we are locked
+      - Otherwise, it's the most-specific location of the first location trail
+      - Or, do we want the DB to designate a "primary" location for each band?
 
 - Fix crash when changing song immediately after switching to sequential band mode
   (without ever changing song in shuffle mode)
@@ -19,8 +30,6 @@ Turbo
 
 - Break out player and UI to separate apps? (and then have other UI apps?)
 
-- Support bands with multiple locations
-- Get working scrollbars in location popup
 
 - Add good documentation, including database schema
 
