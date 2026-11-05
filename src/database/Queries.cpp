@@ -76,7 +76,8 @@ void bind_param(sqlite3_stmt* stmt, int position, const TypeAndValue& param) {
     } else {
         assert(param.type == TEXT);
         auto text = std::any_cast<UnicodeString>(param.value);
-        sqlite3_bind_text(stmt, position, text.to_utf8_string().c_str(), -1, nullptr);
+        auto result = sqlite3_bind_text(stmt, position, text.to_utf8_string().c_str(), -1, SQLITE_TRANSIENT);
+        assert(result == SQLITE_OK);
     }
 }
 

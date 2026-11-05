@@ -25,6 +25,7 @@ class SelectRequestIcon: public ActionIcon {
     public:
         SelectRequestIcon(const TRect& bounds, PropertyGroup* parent): ActionIcon(bounds, "┅"_us), parent(parent) {}
         void doAction() {
+            log() << "Select action is about to happen\n";
             parent->onSelectRequest();
         }
 };
@@ -281,7 +282,7 @@ void YearGroup::onSongChange(const SongInfo& song) {
     setValue(song.year);
 }
 
-void YearGroup::onModeChange(const PlayMode& mode) {
+void YearGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == YEAR);
 }
 
@@ -301,10 +302,10 @@ std::vector<PropValue> LocationGroup::getPotentialValues() {
 }
 
 void LocationGroup::onSongChange(const SongInfo& song) {
-    currentBand = song.band.id;
+    currentBand = song.bandInfo.band.id;
     if (!isLocked()) {
-        if (song.primaryLocation) {
-            setValue(*song.primaryLocation);
+        if (song.bandInfo.primaryLocation) {
+            setValue(*song.bandInfo.primaryLocation);
             enableLocking(true);
         } else {
             setValue(std::optional<PropValue>());
@@ -313,7 +314,7 @@ void LocationGroup::onSongChange(const SongInfo& song) {
     }
 }
 
-void LocationGroup::onModeChange(const PlayMode& mode) {
+void LocationGroup::onModeChange(const ProviderMode& mode) {
     if (mode.major == LOCATION) {
         setLocked(true);
         setValue(mode.lockItem);
@@ -333,7 +334,7 @@ std::vector<PropValue> AlbumGroup::getPotentialValues() {
 }
 
 void AlbumGroup::onSongChange(const SongInfo& song) {
-    currentBand = song.band.id;
+    currentBand = song.bandInfo.band.id;
     if (song.albumInfo) {
         setValue(song.albumInfo->album);
     } else {
@@ -341,7 +342,7 @@ void AlbumGroup::onSongChange(const SongInfo& song) {
     }
 }
 
-void AlbumGroup::onModeChange(const PlayMode& mode) {
+void AlbumGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == ALBUM);
 }
 
@@ -357,10 +358,10 @@ std::vector<PropValue> BandGroup::getPotentialValues() {
 }
 
 void BandGroup::onSongChange(const SongInfo& song) {
-    setValue(song.band);
+    setValue(song.bandInfo.band);
 }
 
-void BandGroup::onModeChange(const PlayMode& mode) {
+void BandGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == BAND);
 }
 
@@ -413,12 +414,6 @@ void SongGroup::onSongChange(const SongInfo& song) {
     setValue(song.song);
 }
 
-void SongGroup::onModeChange(const PlayMode& mode) {
+void SongGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == SONG);
 }
-
-/*
-TWindow* SongGroup::newSelectionWindow(const TRect& bounds) {
-    auto vsb = new ScrollBar(TRect(bounds.b.x-1, bounds.a.y+2, bounds.b.x, bounds.b.y-2));
-    return new SongListViewer(bounds, *currentAlbum, potentialValues, currentValue, nullptr, vsb);
-    }*/

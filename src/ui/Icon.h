@@ -10,7 +10,7 @@
 
 class ActionIcon: public TView {
         UnicodeString iconGlyph;
-        bool isEnabled; // TODO: use tv flags instead
+        bool isEnabled;
     public:
         ActionIcon(const TRect& bounds, const UnicodeString& glyph);
         void draw();

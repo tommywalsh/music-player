@@ -55,7 +55,7 @@ void ControlWindow::onSongChange(const SongInfo& song) {
         pg->onSongChange(song);
     }
 }
-void ControlWindow::onModeChange(const PlayMode& mode) {
+void ControlWindow::onModeChange(const ProviderMode& mode) {
     for (auto pg: propertyGroups) {
         pg->onModeChange(mode);
     }

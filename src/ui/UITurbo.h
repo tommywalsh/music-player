@@ -9,4 +9,4 @@ void end_ui_main();
 
 void update_play_state(bool isPlaying);
 void update_current_song(const SongInfo& songInfo);
-void update_mode(PlayMode mode);
+void update_mode(const ProviderMode& mode);

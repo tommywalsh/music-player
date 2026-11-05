@@ -24,5 +24,5 @@ class ControlWindow : public TDialog {
         ~ControlWindow();
 
         void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };

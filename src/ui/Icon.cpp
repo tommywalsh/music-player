@@ -6,12 +6,9 @@
 #define Uses_TKeys
 #include <tvision/tv.h>
 
-
-
-
 ActionIcon::ActionIcon(const TRect& bounds, const UnicodeString& glyph): TView(bounds), iconGlyph(glyph), isEnabled(true) {
     options = ofFirstClick | ofSelectable | ofPreProcess | ofPostProcess;
-    eventMask = evBroadcast;
+    eventMask |= evBroadcast;
 }
 
 void ActionIcon::draw() {
@@ -32,7 +29,6 @@ void ActionIcon::enable(bool shouldEnable) {
 }
 
 void ActionIcon::handleEvent(TEvent& event) {
-    log() << "Here's an icon event\n";
     if (isEnabled) {
         if( event.what == evMouseDown ||
             (event.what == evKeyDown && ctrlToArrow(event.keyDown.keyCode) ==  kbDown)) {

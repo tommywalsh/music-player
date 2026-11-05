@@ -3,6 +3,7 @@
 #define Uses_TColorAttr
 #include <tvision/tv.h>
 
+
 enum AppearanceType {
     NORMAL,
     SELECTED,

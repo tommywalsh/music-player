@@ -72,7 +72,7 @@ class UIApplication : public TApplication
     std::shared_ptr<MusicCollection> collection;
     ControlWindow* controlWindow;
     SongInfo currentSong;
-    PlayMode currentMode;
+    ProviderMode currentMode;
 
 public:
 
@@ -93,7 +93,7 @@ public:
         controlWindow->onSongChange(songInfo);
     }
 
-    void updateMode(PlayMode mode) {
+    void updateMode(ProviderMode mode) {
         currentMode = mode;
         controlWindow->onModeChange(mode);
     };
@@ -319,15 +319,15 @@ void update_current_song(const SongInfo& song) {
 }
 
 class ModeProcessor : public MessageProcessor {
-        PlayMode mode;
+        ProviderMode mode;
     public:
-        ModeProcessor(PlayMode mode) : mode(mode) {}
+        ModeProcessor(ProviderMode mode) : mode(mode) {}
         void process(UIApplication* app) {
             app->updateMode(mode);
         }
 };
 
-void update_mode(PlayMode mode) {
+void update_mode(const ProviderMode& mode) {
     std::lock_guard lock{updateMutex};
     pendingUpdates.push_back(std::make_shared<ModeProcessor>(mode));
 }

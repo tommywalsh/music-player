@@ -18,7 +18,7 @@ class ApiImpl: public IPCController::API {
         void end_main_loop();
 
         void on_song_change(const SongInfo& songInfo);
-        void on_mode_change(PlayMode mode);
+        void on_mode_change(ProviderMode mode);
         void on_play_state_change(bool isPlaying);
 };
 

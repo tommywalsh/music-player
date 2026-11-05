@@ -158,20 +158,20 @@ void AudioPlayer::request_minor_mode_change(MinorMode minorMode) {
 void AudioPlayer::request_major_mode_change(ProviderRequest request) {
     std::lock_guard lock{setupTeardownMutex};
     auto majorMode = request.major;
-    auto id = request.id;
+    auto id = request.sourceId;
     if (majorMode == BAND) {
-        provider = providerRepository.get_band_provider(currentSong.band.id);
+        provider = providerRepository.get_band_provider(currentSong.bandInfo.band.id);
     } else if (majorMode == ALBUM) {
 
         if (id.has_value()) {
-            provider = providerRepository.get_album_provider(*id, currentSong.song.id, request.songId);
+            provider = providerRepository.get_album_provider(*id, currentSong.song.id, request.initialSongId);
             // Skip ahead if:
             // - Current song has no album
             // - Current song's album is different from lock album
             // - Requested song exists and is not current song
             if (   !currentSong.albumInfo.has_value()  ||
                    currentSong.albumInfo->album.id != id ||
-                   (request.songId.has_value() && (currentSong.song.id != *request.songId)) ) {
+                   (request.initialSongId.has_value() && (currentSong.song.id != *request.initialSongId)) ) {
                     next_song();
             }
         } else if (currentSong.albumInfo) {
@@ -221,7 +221,7 @@ void AudioPlayer::load_and_advance_song() {
     if(!didAdvance) {
         // This provider is finished. Switch back to shuffle.
         provider = providerRepository.get_shuffle_provider();
-        PlayMode newMode;
+        ProviderMode newMode;
         newMode.major = FULL;
         newMode.minor = SHUFFLE;
         controller->react_to_mode_change(newMode);

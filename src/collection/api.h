@@ -8,6 +8,7 @@
 #include <filesystem>
 
 
+// For Songs that are part of an album, this gives info about the album
 struct AlbumSongInfo {
     PropValue album;
     std::optional<int> trackNumber;
@@ -15,25 +16,24 @@ struct AlbumSongInfo {
     AlbumSongInfo(int id, const UnicodeString& name, int trackNumber): album(PropValue(id, name)), trackNumber(trackNumber) {}
 };
 
-/*
- * The MCotP database will has nested locations. For example, consider The Motels, who hail from Berkely, California
- * The database will have separate location entries for USA, California, the Bay Area, and Berkeley.
- * Each of those locations is connected via parent links. (so Bay Area's parent is California, etc.)
- *
- * The Motels will be linked with ALL of those locations, because maybe you want to shuffle on "all California
- * bands" or "all Berkeley bands". Either way, you want The Motels to be included.
- *
- * Some of the complexity of the database entries is hidden from the rest of the app.  Instead, each SongInfo will
- * have a "location trail", which is just an ordered vector of locations (from largest to smallest geographically).
- */
+struct BandInfo {
+    PropValue band;
+    /*
+     * Any band can have multiple locations (e.g. a band from Chicago is also a band from Illinois)
+     * Those may all be looked up via a MusicCollection method.
+     * For convenience, we choose one of these to serve as a "primary" location, to display by default.
+     */
+    std::optional<PropValue> primaryLocation;
+};
 
 struct SongInfo {
     PropValue song;
+    BandInfo bandInfo;
     std::optional<AlbumSongInfo> albumInfo;
     std::optional<PropValue> year;
-    PropValue band;
+
+    // This URI can be used to get a handle to the actual audio file on disk
     UnicodeString uri;
-    std::optional<PropValue> primaryLocation;
 };
 
 
@@ -58,17 +58,10 @@ class MusicCollection {
         PropValue get_location_with_id(int locationId);
         std::vector<PropValue> get_locations_for_band(int bandId);
         std::vector<UnicodeString> get_all_years();
+
         /*
-         * These two initialization-related methods are NOT thread-safe. They are meant to be run before any other
-         * threads have the opportunity to interact with the collection.  For example:
-         *
-         * if (!myCollection.is_initialized() {
-         *   myCollection.initialize();
-         *   assert(myCollection.is_initialized());
-         * }
-         * start_other_threads();
-         *
+         * The music collection will automatically initialize itself at construction.
+         * This method can be used as a sanity check to make sure there were no problems.
          */
         bool is_initialized();
-        void initialize();
 };

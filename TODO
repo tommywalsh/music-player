@@ -17,5 +17,6 @@
 
 - Break out player and UI to separate apps? (and then have other UI apps?)
 
+
 - Go dir-by-dir and write readme, looking for cleanup/improvement opportunities
 - Add good documentation, including database schema

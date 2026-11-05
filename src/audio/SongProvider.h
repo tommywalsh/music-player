@@ -14,9 +14,9 @@ class SongProvider {
         virtual SongInfo current_song() = 0;
         virtual bool advance() = 0;
         virtual void set_minor_mode(MinorMode mode) {
-            // by default, minor mode is not changable
+            // by default, minor mode is not changeable
         }
-        virtual PlayMode get_play_mode() = 0;
+        virtual ProviderMode get_play_mode() = 0;
 };
 
 

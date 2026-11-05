@@ -31,6 +31,7 @@ Make is pretty awful. But, it's not quite as awful as all of the other options.
 This app (currently) has these components:
  - audio: Handles choosing, playing, and sequencing songs
  - collection: Acts as a searchable datastore for finding/retreiving songs
+ - database: Thin layer around a MCOTP-compliant database
  - ipc: Handles communication with the rest of the system, in order to control/monitor this app from elsewhere (e.g. keyboard's "play" button)
  - ui: A 90s-style text GUI
  - utils: Handy functions/classes generally usable by any other module
@@ -50,7 +51,7 @@ and communication across threads, so we don't run into any harmful race conditio
 There are three main types of communication:
   - One thread wants to request an action from another thread (e.g. "pause the audio")
   - One thread wants to read data owned by another (e.g. "is the audio currently paused?")
-  - One thread wants to make an announcement to other threads (e.g. "I just paused the audio")
+  - One thread wants to make an announcement to other threads (e.g. "The audio was just paused")
 
 Each of these communication types uses its own strategy, described a bit farther below.
 
@@ -141,5 +142,3 @@ Generally speaking, we read from SQLite, and write to Turbovision. So the standa
   - Immediately after reading text from SQLite, we convert the `unsigned char*` to a `UnicodeString`.
   - Whenever our code interacts with the text, we always use the `UnicodeString`.
   - Just before writing to TurboVision, we convert the `UnicodeString` to a `std::string`.
-
-In some cases, we will use a std::string or even a raw char*, but we only do this where this codebase is ONLY sending self-generated text to a library. (not passing text between libraries, or pulling text in from elsewhere).  This is mainly done for database queries.

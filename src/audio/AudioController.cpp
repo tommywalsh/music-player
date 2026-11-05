@@ -11,6 +11,20 @@
 #include <algorithm>
 
 
+/*
+ * This file's job is to manage a cross-thread work queue, used for communications between the
+ * audio thread and other threads.
+ *
+ * Periodically, calls will come in from external threads via the AudioController::API interface.
+ * Some calls are simple requests for information, which are serviced immediately, on the external thread.
+ *
+ * Some calls require action from the audio thread. In these cases, a message is placed on the work queue from the
+ * external thread, and then the API call immediately returns.
+ *
+ * Meanwhile, the audio thread is continually looking for new messages to appear. So, the audio thread will see
+ * the new message, and do whatever work is required.
+ */
+
 enum AudioControllerCommandType {
     QUIT,
     TOGGLE_PLAY_PAUSE,
@@ -25,7 +39,11 @@ enum AudioControllerCommandType {
 class AcApiImpl : public AudioController::API {
     friend class AudioController;
     private:
+
+        // Work queue for passing messages to the audio thread
         std::shared_ptr<ConcurrentQueue> queue;
+
+        // Data storage shared between audio thread and other threads
         std::shared_ptr<SharedStorage<AudioStatus>> status;
 
     public:
@@ -60,14 +78,6 @@ class AcApiImpl : public AudioController::API {
             status->write(newStatus);
         }
 
-        // Only to be called from AudioController thread
-        void set_is_playing(bool isPlaying) {
-            // No concurrency issues here, so no need for a mutex or compare_exchange
-            auto s = status->read();
-            s.isPlaying = isPlaying;
-            status->write(s);
-        }
-
         void register_announcer(std::shared_ptr<AudioListener> announcer) {
             queue->push(GenericMessage(REGISTER_ANNOUNCER, announcer));
         }
@@ -75,7 +85,6 @@ class AcApiImpl : public AudioController::API {
         void unregister_announcer(std::shared_ptr<AudioListener> announcer) {
             queue->push(GenericMessage(UNREGISTER_ANNOUNCER, announcer));
         }
-
 };
 
 
@@ -139,16 +148,16 @@ void AudioController::Impl::react_to_play_state_change(bool isPlaying) {
 
 void AudioController::Impl::react_to_song_change(const SongInfo &songInfo) {
     auto s = status->read();
-    s.songInfo = songInfo;
+    s.currentSong = songInfo;
     status->write(s);
     std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_song_change(songInfo);});
 }
 
-void AudioController::Impl::react_to_mode_change(PlayMode playMode) {
+void AudioController::Impl::react_to_mode_change(ProviderMode providerMode) {
     auto s = status->read();
-    s.playMode = playMode;
+    s.providerMode = providerMode;
     status->write(s);
-    std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_mode_change(playMode);});
+    std::for_each(listeners.begin(), listeners.end(), [&](auto a) {a->on_mode_change(providerMode);});
 }
 
 std::shared_ptr<AudioController::API> AudioController::get_api() {

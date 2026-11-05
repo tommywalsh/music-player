@@ -29,7 +29,7 @@ ShuffleSequentialButton::ShuffleSequentialButton(const TRect& r) :
         setEnabled(false);
 }
 
-void ShuffleSequentialButton::onModeChange(const PlayMode& mode) {
+void ShuffleSequentialButton::onModeChange(const ProviderMode& mode) {
     isShuffling = (mode.minor == SHUFFLE);
     title = (isShuffling ? shuffleString : sequentialString);
     setEnabled(mode.canChangeMinor);

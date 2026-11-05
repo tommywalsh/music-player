@@ -18,6 +18,24 @@
 #include <vector>
 #include <optional>
 
+/*
+ * Much of our UI is made up of "PropertyGroup" composite widgets.
+ *
+ * Each of these is made of three components
+ *   - A large text display, showing the value of some property
+ *   - A clickable "lock" icon, which can change the audio provider's lock status
+ *   - A clickable "select" icon, which opens a pop-up window
+ *
+ * The pop-up window (when active) will show a set of relevant alternative values.
+ *
+ * For example, one property group is for albums. The text display shows the album of the currently-playing song.
+ * The lock icon will cause the provider to lock onto this album. The popup will show other albums by the same band.
+ *
+ * This file defines the various types of property groups supported
+ */
+
+
+// This is a generic base class defining the basic behavior
 class PropertyGroup: public TGroup {
     private:
         TextIndicator* mainText;
@@ -42,10 +60,16 @@ class PropertyGroup: public TGroup {
         virtual void onLockToggleRequest() = 0;
         virtual TWindow* newSelectionWindow(const TRect& bounds) = 0;
         virtual void onSongChange(const SongInfo& song) = 0;
-        virtual void onModeChange(const PlayMode& mode) = 0;
+        virtual void onModeChange(const ProviderMode& mode) = 0;
 };
 
 
+/*
+ * A simple property group can be used directly for properties where:
+ *    - The property is expressable as a PropValue
+ *    - The provider can lock/unlock on the property using a simple toggle command
+ *    - A small list of alternative values can be directly substituted
+ */
 class SimplePropertyGroup: public PropertyGroup {
     private:
         int command;
@@ -70,7 +94,7 @@ class AlbumGroup: public SimplePropertyGroup {
         AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
         std::vector<PropValue> getPotentialValues();
         void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };
 
 class LocationGroup: public SimplePropertyGroup {
@@ -80,7 +104,7 @@ class LocationGroup: public SimplePropertyGroup {
         LocationGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
         std::vector<PropValue> getPotentialValues();
         void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };
 
 class YearGroup: public SimplePropertyGroup {
@@ -89,7 +113,7 @@ class YearGroup: public SimplePropertyGroup {
         YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
         std::vector<PropValue> getPotentialValues();
         void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };
 
 class BandGroup: public SimplePropertyGroup {
@@ -98,7 +122,7 @@ class BandGroup: public SimplePropertyGroup {
         BandGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
         std::vector<PropValue> getPotentialValues();
         void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };
 
 class SongGroup: public SimplePropertyGroup {
@@ -109,5 +133,5 @@ class SongGroup: public SimplePropertyGroup {
         std::vector<PropValue> getPotentialValues();
         TEvent getEventForSelectedItem(const PropValue& item);
         void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };

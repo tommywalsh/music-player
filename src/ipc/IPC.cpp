@@ -16,7 +16,7 @@ void ApiImpl::end_main_loop() {
 void ApiImpl::on_song_change(const SongInfo& songInfo) {
     log() << "Got song change: " << songInfo.song.text.to_utf8_string() << "\n";
 }
-void ApiImpl::on_mode_change(PlayMode mode) {
+void ApiImpl::on_mode_change(ProviderMode mode) {
     log() << "Got mode change: " << mode.major << "\n";
 }
 void ApiImpl::on_play_state_change(bool isPlaying) {
@@ -43,7 +43,6 @@ void IPCControllerImpl::main_loop() {
 }
 
 
-// TODO: Does this belong here?
 void IPCControllerImpl::process_requests() {
     GenericMessage command{0};
     while(queue->try_pop(command)) {

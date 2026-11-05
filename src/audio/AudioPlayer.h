@@ -30,7 +30,6 @@ class AudioPlayer {
 
         std::shared_ptr<AudioController::Impl> controller;
 
-        // Should this be on the controller side?
         ProviderRepository providerRepository;
         std::shared_ptr<SongProvider> provider;
         MajorMode currentMode;

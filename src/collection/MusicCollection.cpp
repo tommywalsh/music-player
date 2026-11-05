@@ -126,13 +126,13 @@ SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong, const
 
     // Band-specific info
     auto dbBand = db->get_band(dbSong.bandId);
-    songInfo.band = PropValue(dbSong.bandId, dbBand.name);
+    songInfo.bandInfo.band = PropValue(dbSong.bandId, dbBand.name);
 
     // Figure out the band's "primary" location
     auto trails = get_location_trails_for_band(db, dbSong.bandId, lonelyLocations);
     for (auto trail: trails) {
         if (!trail.empty()) {
-            songInfo.primaryLocation = trail.back();
+            songInfo.bandInfo.primaryLocation = trail.back();
             break;
         }
     }

@@ -15,7 +15,7 @@ struct UIController::Impl {
 void UIController::API::on_song_change(const SongInfo& songInfo) {
     update_current_song(songInfo);
 }
-void UIController::API::on_mode_change(PlayMode mode) {
+void UIController::API::on_mode_change(ProviderMode mode) {
     update_mode(mode);
 }
 void UIController::API::on_play_state_change(bool isPlaying) {

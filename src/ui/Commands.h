@@ -1,5 +1,13 @@
 #pragma once
 
+/*
+ * TurboVision has a system for passing "events" from one component to another.
+ * One type of event is a command, and commands are identified by integer ID number.
+ *
+ * TV reserves ID numbers 0-99 and 256-999 for its own internal use, so we have to avoid these
+ * ranges for the following custom definitions.
+ */
+
 // Player controls
 const int cmPlayPause = 100;
 const int cmNextSong = 101;

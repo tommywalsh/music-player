@@ -25,8 +25,8 @@ class ShuffleProvider: public SongProvider {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
-            return PlayMode(FULL, SHUFFLE, false, FULL_COLLECTION);
+        virtual ProviderMode get_play_mode() {
+            return ProviderMode(FULL, SHUFFLE, false, FULL_COLLECTION);
         }
 };
 
@@ -48,9 +48,9 @@ class YearProvider: public SongProvider {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
+        virtual ProviderMode get_play_mode() {
             auto name = UnicodeString::from_utf8_string(std::to_string(year));
-            return(PlayMode(YEAR, SHUFFLE, false, PropValue(year, name)));
+            return(ProviderMode(YEAR, SHUFFLE, false, PropValue(year, name)));
         }
 };
 
@@ -75,8 +75,8 @@ class LocationProvider: public SongProvider {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
-            return(PlayMode(LOCATION, SHUFFLE, false, location));
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode(LOCATION, SHUFFLE, false, location));
         }
 };
 
@@ -129,8 +129,8 @@ class AlbumProvider: public SongProvider {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
-            return(PlayMode(ALBUM, SEQUENTIAL, false, current_song().albumInfo->album));
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode(ALBUM, SEQUENTIAL, false, current_song().albumInfo->album));
         }
 };
 
@@ -152,8 +152,8 @@ class BandShuffleProvider : public SongProvider  {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
-            return(PlayMode(BAND, SHUFFLE, false, currentSong.band));
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode(BAND, SHUFFLE, false, currentSong.bandInfo.band));
         }
 };
 
@@ -184,8 +184,8 @@ class BandSequentialProvider : public SongProvider {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
-            return(PlayMode(BAND, SEQUENTIAL, false, currentSong.band));
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode(BAND, SEQUENTIAL, false, currentSong.bandInfo.band));
         }
 };
 
@@ -208,13 +208,13 @@ class BandProvider: public SongProvider {
         virtual void set_minor_mode(MinorMode mode) {
             SongInfo song = wrappedProvider->current_song();
             if (mode == SHUFFLE) {
-                wrappedProvider = std::make_shared<BandShuffleProvider>(collection, song.band.id);
+                wrappedProvider = std::make_shared<BandShuffleProvider>(collection, song.bandInfo.band.id);
             } else {
-                wrappedProvider = std::make_shared<BandSequentialProvider>(collection, song.band.id, song.song.id);
+                wrappedProvider = std::make_shared<BandSequentialProvider>(collection, song.bandInfo.band.id, song.song.id);
             }
         }
 
-        virtual PlayMode get_play_mode() {
+        virtual ProviderMode get_play_mode() {
             auto mode = wrappedProvider->get_play_mode();
             mode.canChangeMinor = true;
             return mode;
@@ -239,8 +239,8 @@ class SingleSongProvider: public SongProvider {
             return true;
         }
 
-        virtual PlayMode get_play_mode() {
-            return(PlayMode(SONG, SEQUENTIAL, false, song.song));
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode(SONG, SEQUENTIAL, false, song.song));
         }
 };
 

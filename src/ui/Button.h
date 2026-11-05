@@ -16,5 +16,5 @@ class ShuffleSequentialButton : public Button {
         bool isEnabled;
     public:
         ShuffleSequentialButton(const TRect& r);
-        void onModeChange(const PlayMode& mode);
+        void onModeChange(const ProviderMode& mode);
 };
