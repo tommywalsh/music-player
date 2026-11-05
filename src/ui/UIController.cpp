@@ -6,7 +6,9 @@
 
 struct UIController::Impl {
     std::shared_ptr<AudioController::API> audioApi;
-    Impl(std::shared_ptr<AudioController::API> api): audioApi(api) {}
+    Impl(std::shared_ptr<AudioController::API> api):
+        audioApi(api)
+        {}
 };
 
 
@@ -21,10 +23,10 @@ void UIController::API::on_play_state_change(bool isPlaying) {
 }
 
 
-void UIController::main_loop() {
+void UIController::main_loop(std::shared_ptr<MusicCollection> collection) {
     std::shared_ptr<API> api = get_api();
     impl->audioApi->register_announcer(api);
-    do_ui_main(impl->audioApi);
+    do_ui_main(impl->audioApi, collection);
     impl->audioApi->unregister_announcer(api);
 }
 
@@ -37,5 +39,7 @@ std::shared_ptr<UIController::API> UIController::get_api() {
 }
 
 
-UIController::UIController(std::shared_ptr<AudioController::API> api): impl(std::make_unique<UIController::Impl>(api)) {}
+UIController::UIController(std::shared_ptr<AudioController::API> api):
+    impl(std::make_unique<UIController::Impl>(api))
+    {}
 UIController::~UIController() = default;

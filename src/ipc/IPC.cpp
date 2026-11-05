@@ -14,7 +14,7 @@ void ApiImpl::end_main_loop() {
 
 
 void ApiImpl::on_song_change(const SongInfo& songInfo) {
-    log() << "Got song change: " << songInfo.name.to_utf8_string() << "\n";
+    log() << "Got song change: " << songInfo.song.text.to_utf8_string() << "\n";
 }
 void ApiImpl::on_mode_change(PlayMode mode) {
     log() << "Got mode change: " << mode.major << "\n";

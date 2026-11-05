@@ -71,6 +71,7 @@ class MusicDatabase : public Database {
 
         DBAlbum get_album(int albumId);
         DBAlbum get_random_album();
+        std::vector<DBAlbum> get_albums_for_band(int bandId);
 
         DBSong get_song(int songId);
         DBSong get_random_song_from_entire_database();
@@ -91,4 +92,6 @@ class MusicDatabase : public Database {
 
         DBLocation get_location(int locationId);
         std::vector<DBLocation> get_locations_for_band(int bandId);
+
+        std::vector<UnicodeString> get_all_years();
 };

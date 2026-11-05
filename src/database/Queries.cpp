@@ -134,6 +134,22 @@ std::string RandomAlbumQuery::get_query_text() {
     return BASE_BAND_SELECT + "ORDER BY random()";
 }
 
+
+std::string AlbumsForBandQuery::get_query_text() {
+    return "SELECT id, name FROM Album WHERE bandId = ? ORDER BY year, yearOrdinal, name";
+}
+
+void AlbumsForBandQuery::rebind_query_params(sqlite3_stmt* stmt) {
+    sqlite3_bind_int(stmt, 1, bandId);
+    albums.clear();
+}
+
+bool AlbumsForBandQuery::process_row(sqlite3_stmt* stmt) {
+    albums.push_back(extract_album(stmt));
+    return true;
+}
+
+
 bool SingleSongQuery::process_row(sqlite3_stmt *stmt) {
      song = extract_song(stmt);
      return false; // Always ask for only one song
@@ -190,6 +206,7 @@ std::string OrderedSongsForAlbumQuery::get_query_text() {
 
 void OrderedSongsForAlbumQuery::rebind_query_params(sqlite3_stmt* stmt) {
     sqlite3_bind_int(stmt, 1, album);
+    songs.clear();
 }
 
 bool OrderedSongsForAlbumQuery::process_row(sqlite3_stmt* stmt) {
@@ -256,5 +273,18 @@ bool BandLocationQuery::process_row(sqlite3_stmt* stmt) {
     auto name = get_column_ustring(stmt, 1);
     auto parent = get_optional_column_int(stmt, 2);
     locations.push_back(DBLocation(id, name, parent));
+    return true;
+}
+
+std::string AllYearQuery::get_query_text() {
+    return "SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year";
+}
+
+void AllYearQuery::rebind_query_params(sqlite3_stmt* stmt) {
+    years.clear();
+}
+
+bool AllYearQuery::process_row(sqlite3_stmt* stmt) {
+    years.push_back(get_column_ustring(stmt, 0));
     return true;
 }

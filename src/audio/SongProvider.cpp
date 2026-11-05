@@ -3,17 +3,17 @@
 #include "utils.h"
 #include "collection.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
 
 class ShuffleProvider: public SongProvider {
-    MusicCollection& collection;
     SongInfo currentSong;
 
     public:
-        ShuffleProvider(MusicCollection& collection): collection(collection) {
-            currentSong = collection.get_random_song();
+        ShuffleProvider(std::shared_ptr<MusicCollection> collection): SongProvider(collection) {
+            currentSong = collection->get_random_song();
         }
 
         virtual SongInfo current_song() {
@@ -21,23 +21,22 @@ class ShuffleProvider: public SongProvider {
         }
 
         virtual bool advance() {
-            currentSong = collection.get_random_song();
+            currentSong = collection->get_random_song();
             return true;
         }
 
         virtual PlayMode get_play_mode() {
-            return PlayMode(FULL, SHUFFLE, false);
+            return PlayMode(FULL, SHUFFLE, false, FULL_COLLECTION);
         }
 };
 
 class YearProvider: public SongProvider {
-    MusicCollection& collection;
     SongInfo currentSong;
     int year;
 
     public:
-        YearProvider(MusicCollection& collection, int year): collection(collection), year(year) {
-            currentSong = collection.get_random_song_for_year(year);
+        YearProvider(std::shared_ptr<MusicCollection> collection, int year): SongProvider(collection), year(year) {
+            currentSong = collection->get_random_song_for_year(year);
         }
 
         virtual SongInfo current_song() {
@@ -45,25 +44,26 @@ class YearProvider: public SongProvider {
         }
 
         virtual bool advance() {
-            currentSong = collection.get_random_song_for_year(year);
+            currentSong = collection->get_random_song_for_year(year);
             return true;
         }
 
         virtual PlayMode get_play_mode() {
-            return(PlayMode(YEAR, SHUFFLE, false));
+            auto name = UnicodeString::from_utf8_string(std::to_string(year));
+            return(PlayMode(YEAR, SHUFFLE, false, PropValue(year, name)));
         }
 };
 
 
 class LocationProvider: public SongProvider {
-    MusicCollection& collection;
     SongInfo currentSong;
-    LocationInfo location;
+    PropValue location;
 
     public:
-        LocationProvider(MusicCollection& collection, int locationId): collection(collection) {
-            location = collection.get_location_with_id(locationId);
-            currentSong = collection.get_random_song_for_location(location.id);
+        LocationProvider(std::shared_ptr<MusicCollection> collection, int locationId):
+            SongProvider(collection),
+            location(collection->get_location_with_id(locationId)) {
+                currentSong = collection->get_random_song_for_location(location.id);
         }
 
         virtual SongInfo current_song() {
@@ -71,7 +71,7 @@ class LocationProvider: public SongProvider {
         }
 
         virtual bool advance() {
-            currentSong = collection.get_random_song_for_location(location.id);
+            currentSong = collection->get_random_song_for_location(location.id);
             return true;
         }
 
@@ -82,20 +82,40 @@ class LocationProvider: public SongProvider {
 
 
 class AlbumProvider: public SongProvider {
-    MusicCollection& collection;
     std::vector<SongInfo> albumSongs;
     SongInfo currentSong;
     int initialSongIx;
     int currentSongIx;
 
     public:
-        AlbumProvider(MusicCollection& collection, int albumId, int initialSongId): collection(collection) {
-            albumSongs = collection.get_ordered_songs_for_album(albumId);
-            initialSongIx = 0;
-            while (albumSongs[initialSongIx].id != initialSongId) {
-                ++initialSongIx;
+        AlbumProvider(std::shared_ptr<MusicCollection> collection, int albumId, int currentSongId, std::optional<int> requestedFirstSongId): SongProvider(collection) {
+            albumSongs = collection->get_ordered_songs_for_album(albumId);
+
+            // By default, we look for the currently-playing song...
+            int searchId = requestedFirstSongId.has_value() ? *requestedFirstSongId : currentSongId;
+
+            std::optional<int> foundIndex = std::nullopt;
+            int thisIndex = 0;
+            for (auto albumSong: albumSongs) {
+                if (albumSong.song.id == searchId) {
+                    foundIndex = thisIndex;
+                    break;
+                }
+                ++thisIndex;
             }
-            currentSongIx = initialSongIx + 1;
+
+            if (foundIndex.has_value()) {
+                if (currentSongId == albumSongs[*foundIndex].song.id) {
+                    // The search song is already playing, so this iterator will not provide that song.
+                    // Instead, we "advance" to the next song.
+                    initialSongIx = *foundIndex;
+                    currentSongIx = (initialSongIx + 1) % albumSongs.size();
+                } else {
+                    initialSongIx = currentSongIx = *foundIndex;
+                }
+            } else {
+                initialSongIx = currentSongIx = 0;
+            }
         }
 
         virtual SongInfo current_song() {
@@ -104,24 +124,23 @@ class AlbumProvider: public SongProvider {
 
         virtual bool advance() {
             ++currentSongIx;
-            if (currentSongIx == initialSongIx) return false;
             currentSongIx = currentSongIx % albumSongs.size();
+            if (currentSongIx == initialSongIx) return false;
             return true;
         }
 
         virtual PlayMode get_play_mode() {
-            return(PlayMode(ALBUM, SEQUENTIAL, false));
+            return(PlayMode(ALBUM, SEQUENTIAL, false, current_song().albumInfo->album));
         }
 };
 
 class BandShuffleProvider : public SongProvider  {
-    MusicCollection& collection;
     SongInfo currentSong;
     int bandId;
 
     public:
-        BandShuffleProvider(MusicCollection& collection, int bandId): collection(collection), bandId(bandId) {
-            currentSong = collection.get_random_song_for_band(bandId);
+        BandShuffleProvider(std::shared_ptr<MusicCollection> collection, int bandId): SongProvider(collection), bandId(bandId) {
+            currentSong = collection->get_random_song_for_band(bandId);
         }
 
         virtual SongInfo current_song() {
@@ -129,27 +148,26 @@ class BandShuffleProvider : public SongProvider  {
         }
 
         virtual bool advance() {
-            currentSong = collection.get_random_song_for_band(bandId);
+            currentSong = collection->get_random_song_for_band(bandId);
             return true;
         }
 
         virtual PlayMode get_play_mode() {
-            return(PlayMode(BAND, SHUFFLE, false));
+            return(PlayMode(BAND, SHUFFLE, false, currentSong.band));
         }
 };
 
 class BandSequentialProvider : public SongProvider {
-    MusicCollection& collection;
     std::vector<SongInfo> bandSongs;
     SongInfo currentSong;
     int initialSongIx;
     int currentSongIx;
 
     public:
-        BandSequentialProvider(MusicCollection& collection, int bandId, int initialSongId): collection(collection) {
-            bandSongs = collection.get_ordered_songs_for_band(bandId);
+        BandSequentialProvider(std::shared_ptr<MusicCollection> collection, int bandId, int initialSongId): SongProvider(collection) {
+            bandSongs = collection->get_ordered_songs_for_band(bandId);
             initialSongIx = 0;
-            while (bandSongs[initialSongIx].id != initialSongId) {
+            while (bandSongs[initialSongIx].song.id != initialSongId) {
                 ++initialSongIx;
             }
             currentSongIx = initialSongIx + 1;
@@ -167,16 +185,15 @@ class BandSequentialProvider : public SongProvider {
         }
 
         virtual PlayMode get_play_mode() {
-            return(PlayMode(BAND, SEQUENTIAL, false));
+            return(PlayMode(BAND, SEQUENTIAL, false, currentSong.band));
         }
 };
 
 class BandProvider: public SongProvider {
     std::shared_ptr<SongProvider> wrappedProvider;
-    MusicCollection& collection;
 
     public:
-        BandProvider(MusicCollection& collection, int bandId): collection(collection) {
+        BandProvider(std::shared_ptr<MusicCollection> collection, int bandId): SongProvider(collection) {
             wrappedProvider = std::make_shared<BandShuffleProvider>(collection, bandId);
         }
 
@@ -191,9 +208,9 @@ class BandProvider: public SongProvider {
         virtual void set_minor_mode(MinorMode mode) {
             SongInfo song = wrappedProvider->current_song();
             if (mode == SHUFFLE) {
-                wrappedProvider = std::make_shared<BandShuffleProvider>(collection, song.bandId);
+                wrappedProvider = std::make_shared<BandShuffleProvider>(collection, song.band.id);
             } else {
-                wrappedProvider = std::make_shared<BandSequentialProvider>(collection, song.bandId, song.id);
+                wrappedProvider = std::make_shared<BandSequentialProvider>(collection, song.band.id, song.song.id);
             }
         }
 
@@ -208,8 +225,10 @@ class SingleSongProvider: public SongProvider {
     SongInfo song;
 
     public:
-        SingleSongProvider(MusicCollection& collection, int songId) {
-            song = collection.get_song(songId);
+        SingleSongProvider(std::shared_ptr<MusicCollection> collection, int songId) :
+            SongProvider(collection)
+        {
+            song = collection->get_song(songId);
         }
 
         virtual SongInfo current_song() {
@@ -221,7 +240,7 @@ class SingleSongProvider: public SongProvider {
         }
 
         virtual PlayMode get_play_mode() {
-            return(PlayMode(SONG, SEQUENTIAL, false));
+            return(PlayMode(SONG, SEQUENTIAL, false, song.song));
         }
 };
 
@@ -235,8 +254,8 @@ std::shared_ptr<SongProvider> ProviderRepository::get_band_provider(int bandId) 
     return std::make_shared<BandProvider>(collection, bandId);
 }
 
-std::shared_ptr<SongProvider> ProviderRepository::get_album_provider(int albumId, int initialSongId) {
-    return std::make_shared<AlbumProvider>(collection, albumId, initialSongId);
+std::shared_ptr<SongProvider> ProviderRepository::get_album_provider(int albumId, int currentSongId, std::optional<int> requestedSongId) {
+    return std::make_shared<AlbumProvider>(collection, albumId, currentSongId, requestedSongId);
 }
 
 std::shared_ptr<SongProvider> ProviderRepository::get_year_provider(int year) {

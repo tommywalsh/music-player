@@ -69,12 +69,14 @@ std::vector<std::shared_ptr<MessageProcessor>> get_pending_updates() {
 class UIApplication : public TApplication
 {
     std::shared_ptr<AudioController::API> api;
+    std::shared_ptr<MusicCollection> collection;
     ControlWindow* controlWindow;
+    SongInfo currentSong;
     PlayMode currentMode;
 
 public:
 
-    UIApplication(std::shared_ptr<AudioController::API> api);
+    UIApplication(std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection);
 
     virtual void handleEvent( TEvent& event );
     virtual void idle();
@@ -87,6 +89,7 @@ public:
     }
 
     void updateSong(const SongInfo& songInfo) {
+        currentSong = songInfo;
         controlWindow->onSongChange(songInfo);
     }
 
@@ -96,21 +99,30 @@ public:
     };
 };
 
-UIApplication::UIApplication(std::shared_ptr<AudioController::API> api) :
+UIApplication::UIApplication(std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection) :
     TProgInit( &UIApplication::initStatusLine,
                &UIApplication::initMenuBar,
                &UIApplication::initDeskTop
              ),
-    api(api)
+    api(api),
+    collection(collection)
 {
     auto r = getExtent();
     r.b.y -= 2;
-    controlWindow = new ControlWindow(r, api);
+    controlWindow = new ControlWindow(r, api, collection);
 
     currentMode.major = FULL;
     currentMode.minor = SHUFFLE;
 
     deskTop->insert(controlWindow);
+
+    // We use some bit trickery to force TEvent to carry two ints.
+    // We'll "hijack" a void pointer, and treat it as a 64-bit integer, into which
+    // we will stuff two 32-bit integers.
+    // If this fails, it just means we need to allocate space on the heap and put the
+    // pointer into the TEvent, and then cleanup at the right time
+    // (which is doable, but a pain)
+    static_assert(sizeof(void*) >= 8);
 
 }
 
@@ -127,8 +139,21 @@ void UIApplication::idle() {
 }
 
 
+ProviderRequest getAlbumLockProviderForSong(void* albumAndSong) {
+    auto bitBuffer = reinterpret_cast<uint64_t>(albumAndSong);
+    uint32_t song32 = bitBuffer & 0xffffffff;
+    uint32_t album32 = (bitBuffer >> 32) & 0xffffffff;
+    int songId = song32;
+    int albumId = album32;
+    return ProviderRequest(ALBUM, albumId, songId);
+}
+
+
 /**
- * This function is called whenever
+ * This function is where we react to most user requests.
+ * The indidual UI widget will process the user action, and figure out what the user wants,
+ * then it will generate a command that represents the desired action, and sends that command here.
+ * Here is where we actually do the desired action (or, more likely, ask another component to do it)
  */
 void UIApplication::handleEvent( TEvent& event )
 {
@@ -158,22 +183,56 @@ void UIApplication::handleEvent( TEvent& event )
                 api->switch_provider(FULL);
                 break;
 
-            case cmYear:
-                api->switch_provider((currentMode.major == YEAR) ? FULL : YEAR);
+            case cmYearLock:
+                if (event.message.infoLong > 0) {
+                    api->switch_provider(ProviderRequest(YEAR, event.message.infoLong));
+                } else {
+                    api->switch_provider(ProviderRequest(FULL));
+                }
                 break;
 
-            case cmSong:
-                api->switch_provider((currentMode.major == SONG) ? FULL : SONG);
+            case cmSongLock:
+                if (event.message.infoLong > 0) {
+                    api->switch_provider(ProviderRequest(SONG, event.message.infoLong));
+                } else {
+                    api->switch_provider(ProviderRequest(FULL));
+                }
                 break;
 
-            case cmLockLocation:
-                api->switch_provider(ProviderRequest(LOCATION, event.message.infoLong));
+            case cmLocationLock:
+                if (event.message.infoLong > 0) {
+                    api->switch_provider(ProviderRequest(LOCATION, event.message.infoLong));
+                } else {
+                    api->switch_provider(ProviderRequest(FULL));
+                }
+                break;
+
+            case cmAlbumLock:
+                if (event.message.infoLong > 0) {
+                    api->switch_provider(ProviderRequest(ALBUM, event.message.infoLong));
+                } else {
+                    api->switch_provider(ProviderRequest(FULL));
+                }
+                break;
+
+            case cmBandLock:
+                if (event.message.infoLong > 0) {
+                    api->switch_provider(ProviderRequest(BAND, event.message.infoLong));
+                } else {
+                    api->switch_provider(ProviderRequest(FULL));
+                }
                 break;
 
             case cmShuffleSequential:
                 if (currentMode.canChangeMinor) {
                     api->change_minor_mode((currentMode.minor == SEQUENTIAL) ? SHUFFLE : SEQUENTIAL);
                 }
+                break;
+
+            case cmAlbumLockFromSong:
+                api->switch_provider(getAlbumLockProviderForSong(event.message.infoPtr));
+                break;
+
             default:
                 break;
             }
@@ -195,8 +254,7 @@ TMenuBar* UIApplication::initMenuBar(TRect r)
       *new TSubMenu("~M~ode", kbAltP) +
         *new TMenuItem("~C~ollection", cmFull, cmFull, hcNoContext, "") +
         *new TMenuItem("~B~and", cmBand, cmBand, hcNoContext, "") +
-        *new TMenuItem("~A~lbum", cmAlbum, cmAlbum, hcNoContext, "") +
-        *new TMenuItem("~Y~ear", cmYear, cmYear, hcNoContext, "")
+        *new TMenuItem("~A~lbum", cmAlbum, cmAlbum, hcNoContext, "")
     );
 }
 
@@ -218,9 +276,9 @@ TStatusLine* UIApplication::initStatusLine(TRect r)
             );
 }
 
-void do_ui_main(std::shared_ptr<AudioController::API> api) {
-    UIApplication helloWorld(api);
-    helloWorld.run();
+void do_ui_main(std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection) {
+    UIApplication app(api, collection);
+    app.run();
 
     /*
      * At this point, our main loop has exited, and we will tell the rest of the app that it should exit as well.

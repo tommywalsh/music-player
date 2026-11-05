@@ -1,26 +1,13 @@
+- Can icons react to clicks BEFORE being selected?
+   - currently it takes two clicks on the first use of an icon
+   - I think this is because the first click selects, then the second actually does the action
+
 - dbToInfo should be a member function on impl
-   - but maybe wait for year popup first so we know if we need to bother tracking lonely locations
+   - but maybe wait for album popup first so we know if we need to bother tracking lonely locations
 
 - Maybe introduce a pure virtual interface for handling song/mode/playing changes?
    - All UI components implement them, and message just gets sent everywhere?
 
-- Add popups for other controls
-  - Start with album first, which is easiest
-  - This will require DB access from UI instead of relying on SongInfo to contain all info we need
-  - Maybe SongInfo should only contain the current location?
-      - This is the currently-locked location, if we are locked
-      - Otherwise, it's the most-specific location of the first location trail
-      - Or, do we want the DB to designate a "primary" location for each band?
-
-- Fix crash when changing song immediately after switching to sequential band mode
-  (without ever changing song in shuffle mode)
-
-Turbo
- - Learn about options flags (e.g ofSelectable, ofPreProcess, etc.)
- - Also event masks (evBroadcast, etc.)
- - and state (sfDisabled)
- - "message" function and "putEvent" function
- - Make UI keyboard-accessible (possibly by using options flags)
 
 - Investigate adding dbus signals when reacting to announcements
 
@@ -30,11 +17,5 @@ Turbo
 
 - Break out player and UI to separate apps? (and then have other UI apps?)
 
-
+- Go dir-by-dir and write readme, looking for cleanup/improvement opportunities
 - Add good documentation, including database schema
-
-- Check database schema when loading to ensure it matches?
-
-- Figure out a scheme for question marks (which might not be allowed on the std sdcard filesystem?)
-  - Actually look for every underscore in file/dir name!
-  - Don't scan forward/backward links!!

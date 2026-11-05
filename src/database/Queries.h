@@ -1,5 +1,6 @@
 #pragma once
 
+#include "database.h"
 #include <set>
 
 class sqlite3;
@@ -225,4 +226,26 @@ class AlbumQuery: public SingleAlbumQuery {
     }
     std::string get_query_text();
     void rebind_query_params(sqlite3_stmt* stmt);
+};
+
+class AlbumsForBandQuery: public SelectQuery {
+    private:
+        int bandId;
+        std::vector<DBAlbum> albums;
+    public:
+        void set_band(int bandId) { this->bandId = bandId; }
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+        bool process_row(sqlite3_stmt* stmt);
+        std::vector<DBAlbum> get_albums() { return albums; }
+};
+
+class AllYearQuery: public SelectQuery {
+    private:
+        std::vector<UnicodeString> years;
+    public:
+        std::string get_query_text();
+        void rebind_query_params(sqlite3_stmt* stmt);
+        bool process_row(sqlite3_stmt* stmt);
+        std::vector<UnicodeString> get_years() { return years; }
 };

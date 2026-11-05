@@ -18,6 +18,7 @@ struct GenericMessage {
     GenericMessage(int type, std::any payload): type(type), payload(payload) {}
 };
 
+
 /**
  * A very simple queue useful for passing messages from thread to thread
  */
@@ -131,3 +132,11 @@ class UnicodeString {
  * This code assumes the compiler supports UTF-8 source files, although we don't currently assume full C++23 support.
  */
 UnicodeString operator ""_us(const char*, std::size_t);
+
+
+struct PropValue {
+    int id;
+    UnicodeString text;
+    PropValue() = default;
+    PropValue(int id, const UnicodeString& text): id(id), text(text) {}
+};

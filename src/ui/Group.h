@@ -36,7 +36,8 @@ class PropertyGroup: public TGroup {
     public:
         PropertyGroup(int left, int top, int right, bool canSelect);
 
-        void onSelectRequest();
+        virtual void onSelectRequest();
+        virtual TEvent getEventForSelectedItem(const PropValue& item) = 0;
 
         virtual void onLockToggleRequest() = 0;
         virtual TWindow* newSelectionWindow(const TRect& bounds) = 0;
@@ -44,68 +45,69 @@ class PropertyGroup: public TGroup {
         virtual void onModeChange(const PlayMode& mode) = 0;
 };
 
-class ModeTogglePropertyGroup: public PropertyGroup {
+
+class SimplePropertyGroup: public PropertyGroup {
     private:
-        MajorMode mode;
         int command;
+    protected:
+        std::vector<PropValue> potentialValues;
+        std::optional<PropValue> currentValue;
     public:
-        ModeTogglePropertyGroup(int left, int top, int right, MajorMode mode, int toggleCommand);
-
+        SimplePropertyGroup(const TRect& bounds, int command);
+        void setValue(const std::optional<PropValue> value);
+        TWindow* newSelectionWindow(const TRect& bounds);
         void onLockToggleRequest();
-        TWindow* newSelectionWindow(const TRect&) {return nullptr;}
+        virtual TEvent getEventForSelectedItem(const PropValue& item);
 
-        void onSongChange(const SongInfo& song);
-        void onModeChange(const PlayMode& mode);
-
-        virtual UnicodeString getPropertyText(const SongInfo& song) = 0;
+        virtual std::vector<PropValue> getPotentialValues() = 0;
 };
 
 
-
-class LocationGroup: public PropertyGroup {
-    std::vector<std::vector<LocationInfo>> locationTrails;
-    std::optional<LocationInfo> currentLocation;
+class AlbumGroup: public SimplePropertyGroup {
+    std::shared_ptr<MusicCollection> collection;
+    int currentBand;
     public:
-        LocationGroup(int left, int top, int right);
-
-        void onLockToggleRequest();
-        TWindow* newSelectionWindow(const TRect&);
-
+        AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+        std::vector<PropValue> getPotentialValues();
         void onSongChange(const SongInfo& song);
         void onModeChange(const PlayMode& mode);
 };
 
-
-
-class BandGroup: public ModeTogglePropertyGroup {
+class LocationGroup: public SimplePropertyGroup {
+    std::shared_ptr<MusicCollection> collection;
+    int currentBand;
     public:
-        BandGroup(int left, int top, int right):
-            ModeTogglePropertyGroup(left, top, right, BAND, cmBand)
-            {}
-        UnicodeString getPropertyText(const SongInfo& song) {return song.bandName;}
+        LocationGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+        std::vector<PropValue> getPotentialValues();
+        void onSongChange(const SongInfo& song);
+        void onModeChange(const PlayMode& mode);
 };
 
-
-class AlbumGroup: public ModeTogglePropertyGroup {
+class YearGroup: public SimplePropertyGroup {
+    std::shared_ptr<MusicCollection> collection;
     public:
-        AlbumGroup(int left, int top, int right):
-        ModeTogglePropertyGroup(left, top, right, ALBUM, cmAlbum)
-        {}
-    UnicodeString getPropertyText(const SongInfo& song);
+        YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+        std::vector<PropValue> getPotentialValues();
+        void onSongChange(const SongInfo& song);
+        void onModeChange(const PlayMode& mode);
 };
 
-class YearGroup: public ModeTogglePropertyGroup {
+class BandGroup: public SimplePropertyGroup {
+    std::shared_ptr<MusicCollection> collection;
     public:
-        YearGroup(int left, int top, int right):
-        ModeTogglePropertyGroup(left, top, right, YEAR, cmYear)
-        {}
-    UnicodeString getPropertyText(const SongInfo& song);
+        BandGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+        std::vector<PropValue> getPotentialValues();
+        void onSongChange(const SongInfo& song);
+        void onModeChange(const PlayMode& mode);
 };
 
-class SongGroup: public ModeTogglePropertyGroup {
+class SongGroup: public SimplePropertyGroup {
+    std::shared_ptr<MusicCollection> collection;
+    std::optional<int> currentAlbum;
     public:
-        SongGroup(int left, int top, int right):
-        ModeTogglePropertyGroup(left, top, right, SONG, cmSong)
-        {}
-    UnicodeString getPropertyText(const SongInfo& song) {return song.name;}
+        SongGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+        std::vector<PropValue> getPotentialValues();
+        TEvent getEventForSelectedItem(const PropValue& item);
+        void onSongChange(const SongInfo& song);
+        void onModeChange(const PlayMode& mode);
 };

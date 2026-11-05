@@ -1,6 +1,7 @@
 #pragma once
 
 #include "collection.h"
+#include "utils.h"
 
 #include <experimental/propagate_const>
 #include <memory>
@@ -25,18 +26,22 @@ enum MinorMode {
 
 struct ProviderRequest {
     MajorMode major;
-    std::optional<int> id;
+    std::optional<int> id;     // The id that the major mode uses as its basis
+    std::optional<int> songId; // The song ID that the provider should begin with
     ProviderRequest(MajorMode major) : major(major) {}
     ProviderRequest(MajorMode major, int id) : major(major), id(id) {}
+    ProviderRequest(MajorMode major, int id, int songId) : major(major), id(id), songId(songId) {}
 };
+
+const PropValue FULL_COLLECTION(0, ""_us);
 
 struct PlayMode {
     MajorMode major;
     MinorMode minor;
-    std::any info;
+    PropValue lockItem;
     bool canChangeMinor;
-    PlayMode(MajorMode major = FULL, MinorMode minor = SHUFFLE, bool canChangeMinor = false): major(major), minor(minor), canChangeMinor(canChangeMinor) {}
-    PlayMode(MajorMode major, MinorMode minor, bool canChangeMinor, const std::any& info): major(major), minor(minor), canChangeMinor(canChangeMinor), info(info) {}
+    PlayMode(): major(FULL), minor(SHUFFLE), canChangeMinor(false), lockItem(FULL_COLLECTION) {}
+    PlayMode(MajorMode major, MinorMode minor, bool canChangeMinor, const PropValue& lockItem): major(major), minor(minor), canChangeMinor(canChangeMinor), lockItem(lockItem) {}
 };
 
 struct AudioStatus {
@@ -87,6 +92,6 @@ class AudioController {
         ~AudioController();
 
         // Must be called on its own thread
-        void main_loop(MusicCollection& collection);
+        void main_loop(std::shared_ptr<MusicCollection> collection);
 
 };

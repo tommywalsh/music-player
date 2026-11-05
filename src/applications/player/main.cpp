@@ -29,6 +29,11 @@ int main(int argc, char** argv) {
 
     auto dbFile = get_and_verify_db_file(argc, argv);
 
+    std::shared_ptr<MusicCollection> collection = std::make_shared<MusicCollection>(dbFile);
+    if(!collection->is_initialized()) {
+        std::cerr << "Error: " << dbFile << " is not a valid SQLite3 database file of the correct version\n";
+    }
+
     // Our main thread objects
     AudioController audioController;
     std::shared_ptr<AudioController::API> audioApi = audioController.get_api();
@@ -38,14 +43,10 @@ int main(int argc, char** argv) {
     IPCController ipcController(audioApi);
     std::shared_ptr<IPCController::API> ipcApi = ipcController.get_api();
 
-    MusicCollection collection(dbFile);
-    if(!collection.is_initialized()) {
-        std::cerr << "Error: " << dbFile << " is not a valid SQLite3 database file of the correct version\n";
-    }
 
     // Start each of our main threads
     std::thread audioThread {[&] {audioController.main_loop(collection);}};
-    std::thread uiThread {[&] {uiController.main_loop();}};
+    std::thread uiThread {[&] {uiController.main_loop(collection);}};
     std::thread ipcThread {[&] {ipcController.main_loop();}};
 
     // Wait until some thread decides to quit the app

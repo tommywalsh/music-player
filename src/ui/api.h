@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "audio.h"
+#include "collection.h"
 
 
 class UIController {
@@ -21,7 +22,7 @@ class UIController {
 
         UIController(std::shared_ptr<AudioController::API> audioApi);
         ~UIController();
-        void main_loop();
+        void main_loop(std::shared_ptr<MusicCollection> collection);
         void end_main_loop();
 
         std::shared_ptr<API> get_api();

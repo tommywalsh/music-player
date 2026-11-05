@@ -4,6 +4,7 @@
 #include <gst/gst.h>
 #include <mutex>
 #include <atomic>
+#include <string>
 
 /**
  * We use GStreamer to provide audio playback.
@@ -132,8 +133,7 @@ void AudioPlayer::change_pipeline_state(GstState newState) {
     }
 }
 
-void AudioPlayer::request_next_song() {
-    std::lock_guard lock{setupTeardownMutex};
+void AudioPlayer::next_song() {
     if (streamerData->pipeline) {
         gst_element_set_state(streamerData->pipeline, GST_STATE_READY);
         load_and_advance_song();
@@ -143,6 +143,10 @@ void AudioPlayer::request_next_song() {
             gst_element_set_state(streamerData->pipeline, GST_STATE_PAUSED);
         }
     }
+}
+void AudioPlayer::request_next_song() {
+    std::lock_guard lock{setupTeardownMutex};
+    next_song();
 }
 
 void AudioPlayer::request_minor_mode_change(MinorMode minorMode) {
@@ -156,22 +160,46 @@ void AudioPlayer::request_major_mode_change(ProviderRequest request) {
     auto majorMode = request.major;
     auto id = request.id;
     if (majorMode == BAND) {
-        auto bandId = currentSong.bandId;
-        provider = providerRepository.get_band_provider(bandId);
-    } else if (majorMode == ALBUM && currentSong.albumInfo) {
-        auto albumId = currentSong.albumInfo->albumId;
-        auto songId = currentSong.id;
-        provider = providerRepository.get_album_provider(albumId, songId);
-    } else if (majorMode == YEAR && currentSong.year) {
-        auto yearStr = currentSong.year->to_utf8_string();
-        auto year = std::stoi(yearStr);
-        provider = providerRepository.get_year_provider(year);
+        provider = providerRepository.get_band_provider(currentSong.band.id);
+    } else if (majorMode == ALBUM) {
+
+        if (id.has_value()) {
+            provider = providerRepository.get_album_provider(*id, currentSong.song.id, request.songId);
+            // Skip ahead if:
+            // - Current song has no album
+            // - Current song's album is different from lock album
+            // - Requested song exists and is not current song
+            if (   !currentSong.albumInfo.has_value()  ||
+                   currentSong.albumInfo->album.id != id ||
+                   (request.songId.has_value() && (currentSong.song.id != *request.songId)) ) {
+                    next_song();
+            }
+        } else if (currentSong.albumInfo) {
+            provider = providerRepository.get_album_provider(currentSong.albumInfo->album.id, currentSong.song.id, std::nullopt);
+        }
+    } else if (majorMode == YEAR) {
+        if (id) {
+            provider = providerRepository.get_year_provider(*id);
+
+            if (currentSong.year && (currentSong.year->id != *id)) {
+                next_song();
+            }
+        } else if (currentSong.year) {
+            provider = providerRepository.get_year_provider(currentSong.year->id);
+        }
     } else if (majorMode == FULL) {
         provider = providerRepository.get_shuffle_provider();
     } else if (majorMode == LOCATION && id) {
         provider = providerRepository.get_location_provider(*id);
     } else if (majorMode == SONG) {
-        provider = providerRepository.get_single_song_provider(currentSong.id);
+        if (id) {
+            provider = providerRepository.get_single_song_provider(*id);
+            if (currentSong.song.id != *id) {
+                next_song();
+            }
+        } else {
+            provider = providerRepository.get_single_song_provider(currentSong.song.id);
+        }
     }
     controller->react_to_mode_change(provider->get_play_mode());
 }

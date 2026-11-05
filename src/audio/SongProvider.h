@@ -7,7 +7,10 @@
 #include <map>
 
 class SongProvider {
+    protected:
+        std::shared_ptr<MusicCollection> collection;
     public:
+        SongProvider(std::shared_ptr<MusicCollection> collection): collection(collection) {}
         virtual SongInfo current_song() = 0;
         virtual bool advance() = 0;
         virtual void set_minor_mode(MinorMode mode) {
@@ -19,13 +22,13 @@ class SongProvider {
 
 class ProviderRepository {
     private:
-        MusicCollection& collection;
+        std::shared_ptr<MusicCollection> collection;
     public:
-        ProviderRepository(MusicCollection& collection) : collection(collection) {};
+        ProviderRepository(std::shared_ptr<MusicCollection> collection) : collection(collection) {};
 
         std::shared_ptr<SongProvider> get_shuffle_provider();
         std::shared_ptr<SongProvider> get_band_provider(int bandId);
-        std::shared_ptr<SongProvider> get_album_provider(int albumId, int initialSongId);
+        std::shared_ptr<SongProvider> get_album_provider(int albumId, int currentSongId, std::optional<int> requestedSongId);
         std::shared_ptr<SongProvider> get_year_provider(int year);
         std::shared_ptr<SongProvider> get_location_provider(int locationId);
         std::shared_ptr<SongProvider> get_single_song_provider(int songId);

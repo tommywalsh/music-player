@@ -20,7 +20,7 @@ class ControlWindow : public TDialog {
     public:
         PlayPauseButton* playPauseButton;
 
-        ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api);
+        ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection);
         ~ControlWindow();
 
         void onSongChange(const SongInfo& song);

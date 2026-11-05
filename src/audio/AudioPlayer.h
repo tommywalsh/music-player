@@ -44,7 +44,7 @@ class AudioPlayer {
         SongInfo currentSong;
 
     public:
-        AudioPlayer(std::shared_ptr<AudioController::Impl> controller, MusicCollection& collection): controller(controller), providerRepository(collection) {
+        AudioPlayer(std::shared_ptr<AudioController::Impl> controller, std::shared_ptr<MusicCollection> collection): controller(controller), providerRepository(collection) {
             provider = providerRepository.get_shuffle_provider();
             currentMode = FULL;
         }
@@ -61,4 +61,5 @@ class AudioPlayer {
         // These methods may not be called directly by other threads, although they may be called
         // indirectly via a "request" function.
         void load_and_advance_song();
+        void next_song();
 };

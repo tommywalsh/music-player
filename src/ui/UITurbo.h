@@ -4,7 +4,7 @@
 #include "audio.h"
 
 extern std::atomic<bool> shouldUpdateUI;
-void do_ui_main(std::shared_ptr<AudioController::API> api);
+void do_ui_main(std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection);
 void end_ui_main();
 
 void update_play_state(bool isPlaying);

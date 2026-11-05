@@ -46,7 +46,7 @@ std::set<T> set_diff(const std::set<T>& bigSet, const std::set<T>& littleSet) {
     return diffSet;
 }
 
-std::vector<std::vector<LocationInfo>> get_location_trails_for_band(std::shared_ptr<MusicDatabase> db, int bandId, const std::set<int>& lonelyLocations) {
+std::vector<std::vector<PropValue>> get_location_trails_for_band(std::shared_ptr<MusicDatabase> db, int bandId, const std::set<int>& lonelyLocations) {
 
     // First, get all of the raw locations from the database
     auto locs = db->get_locations_for_band(bandId);
@@ -88,15 +88,15 @@ std::vector<std::vector<LocationInfo>> get_location_trails_for_band(std::shared_
         trailIdStacks.push_back(thisTrailIds);
     }
 
-    // ... which lets us work forwards again as we construct LocationInfos to put into trails
-    std::vector<std::vector<LocationInfo>> locationTrails;
+    // ... which lets us work forwards again as we construct locations to put into trails
+    std::vector<std::vector<PropValue>> locationTrails;
     for (auto idStack: trailIdStacks) {
-        std::vector<LocationInfo> trail;
+        std::vector<PropValue> trail;
         while (!idStack.empty()) {
             auto id = idStack.top();
             idStack.pop();
             auto loc = populatedLocations.find(id)->second;
-            trail.push_back(LocationInfo(loc.id, loc.name));
+            trail.push_back(PropValue(loc.id, loc.name));
         }
         locationTrails.push_back(trail);
     }
@@ -104,35 +104,43 @@ std::vector<std::vector<LocationInfo>> get_location_trails_for_band(std::shared_
     return locationTrails;
 }
 
-LocationInfo MusicCollection::get_location_with_id(int locationId) {
+PropValue MusicCollection::get_location_with_id(int locationId) {
     auto dbLoc = impl->db->get_location(locationId);
-    return LocationInfo(dbLoc.id, dbLoc.name);
+    return PropValue(dbLoc.id, dbLoc.name);
+}
+
+std::optional<PropValue> yearPV(const std::optional<UnicodeString>& yearString) {
+    if (yearString) {
+        return PropValue(std::stoi(yearString->to_utf8_string()), *yearString);
+    } else {
+        return std::nullopt;
+    }
 }
 
 SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong, const std::set<int>& lonelyLocations) {
     SongInfo songInfo;
 
-    songInfo.name = dbSong.name;
-    songInfo.id = dbSong.id;
+    songInfo.song = PropValue(dbSong.id, dbSong.name);
     songInfo.uri = "file://"_us + dbSong.path;
-    songInfo.bandId = dbSong.bandId;
-    songInfo.year = dbSong.year;
+    songInfo.year = yearPV(dbSong.year);
 
     // Band-specific info
     auto dbBand = db->get_band(dbSong.bandId);
-    songInfo.bandName = dbBand.name;
-    songInfo.locationTrails = get_location_trails_for_band(db, dbSong.bandId, lonelyLocations);
+    songInfo.band = PropValue(dbSong.bandId, dbBand.name);
+
+    // Figure out the band's "primary" location
+    auto trails = get_location_trails_for_band(db, dbSong.bandId, lonelyLocations);
+    for (auto trail: trails) {
+        if (!trail.empty()) {
+            songInfo.primaryLocation = trail.back();
+            break;
+        }
+    }
 
     // Album-specific info
     if (dbSong.albumId) {
         auto dbAlbum = db->get_album(*dbSong.albumId);
-        AlbumSongInfo albumInfo;
-        albumInfo.albumName = dbAlbum.name;
-        albumInfo.albumId = *dbSong.albumId;
-        if (dbSong.trackIndex) {
-            albumInfo.trackNumber = *dbSong.trackIndex;
-        }
-        songInfo.albumInfo = albumInfo;
+        songInfo.albumInfo = AlbumSongInfo(dbAlbum.id, dbAlbum.name, *dbSong.trackIndex);
     }
     return songInfo;
 }
@@ -192,4 +200,24 @@ std::vector<SongInfo> MusicCollection::get_ordered_songs_for_band(int bandId) {
         songs.push_back(dbToInfo(impl->db, s, impl->lonelyLocations));
     }
     return songs;
+}
+
+std::vector<PropValue> MusicCollection::get_albums_for_band(int bandId) {
+    std::vector<PropValue> albums;
+    for (auto dbAlbum : impl->db->get_albums_for_band(bandId)) {
+        albums.push_back(PropValue(dbAlbum.id, dbAlbum.name));
+    }
+    return albums;
+}
+
+std::vector<PropValue> MusicCollection::get_locations_for_band(int bandId) {
+    std::vector<PropValue> locations;
+    for (auto dbLoc: impl->db->get_locations_for_band(bandId)) {
+        locations.push_back(PropValue(dbLoc.id, dbLoc.name));
+    }
+    return locations;
+}
+
+std::vector<UnicodeString> MusicCollection::get_all_years() {
+    return impl->db->get_all_years();
 }

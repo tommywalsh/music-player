@@ -43,6 +43,7 @@ class MusicDatabaseImpl {
         RandomBandQuery randomBandQuery;
         AlbumQuery albumQuery;
         RandomAlbumQuery randomAlbumQuery;
+        AlbumsForBandQuery albumsForBandQuery;
         SongQuery songQuery;
         RandomSongQuery randomSongQuery;
         RandomSongForBandQuery randomSongForBandQuery;
@@ -56,6 +57,7 @@ class MusicDatabaseImpl {
         LonelyLocationQuery lonelyLocationQuery;
         BandLocationQuery bandLocationQuery;
         LocationFromIdQuery locationQuery;
+        AllYearQuery allYearQuery;
         std::vector<SelectQuery*> allQueries;
 
         MusicDatabaseImpl(sqlite3* cx) {
@@ -64,6 +66,7 @@ class MusicDatabaseImpl {
             allQueries.push_back(&randomBandQuery);
             allQueries.push_back(&albumQuery);
             allQueries.push_back(&randomAlbumQuery);
+            allQueries.push_back(&albumsForBandQuery);
             allQueries.push_back(&songQuery);
             allQueries.push_back(&randomSongQuery);
             allQueries.push_back(&randomSongForBandQuery);
@@ -77,6 +80,7 @@ class MusicDatabaseImpl {
             allQueries.push_back(&lonelyLocationQuery);
             allQueries.push_back(&bandLocationQuery);
             allQueries.push_back(&locationQuery);
+            allQueries.push_back(&allYearQuery);
             for (auto q: allQueries) {
                 q->prepare(cx);
             }
@@ -127,6 +131,13 @@ DBAlbum MusicDatabase::get_random_album() {
     impl->randomAlbumQuery.run(cx);
     return impl->randomAlbumQuery.get_album();
 }
+
+std::vector<DBAlbum> MusicDatabase::get_albums_for_band(int bandId) {
+    impl->albumsForBandQuery.set_band(bandId);
+    impl->albumsForBandQuery.run(cx);
+    return impl->albumsForBandQuery.get_albums();
+}
+
 
 DBBand MusicDatabase::get_random_band() {
     impl->randomBandQuery.run(cx);
@@ -215,4 +226,9 @@ DBLocation MusicDatabase::get_location(int locationId) {
     impl->locationQuery.set_id(locationId);
     impl->locationQuery.run(cx);
     return impl->locationQuery.get_location();
+}
+
+std::vector<UnicodeString> MusicDatabase::get_all_years() {
+    impl->allYearQuery.run(cx);
+    return impl->allYearQuery.get_years();
 }

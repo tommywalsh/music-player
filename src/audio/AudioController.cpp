@@ -79,7 +79,7 @@ class AcApiImpl : public AudioController::API {
 };
 
 
-void AudioController::main_loop(MusicCollection& collection) {
+void AudioController::main_loop(std::shared_ptr<MusicCollection> collection) {
     AudioPlayer player(impl, collection);
 
     /*
