@@ -3,6 +3,9 @@
 #include <mutex>
 
 namespace {
+    /*
+     * A simple logger intended only for debug use, not for end-user visibility
+     */
     struct Logger {
         std::ofstream logFile;
         Logger() {
@@ -12,9 +15,11 @@ namespace {
             logFile.close();
         }
     };
+
+    Logger logger;
+
 }
 
-Logger logger;
 
 std::ofstream& log() {
     return logger.logFile;

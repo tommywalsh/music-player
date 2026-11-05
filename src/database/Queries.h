@@ -13,239 +13,265 @@ struct DBVersion {
     DBVersion(int major, int minor, int patch): major(major), minor(minor), patch(patch) {}
 };
 
-const DBVersion EXPECTED_VERSION = DBVersion(0, 3, 0);
 
-class SelectQuery {
-        sqlite3_stmt* stmt = nullptr;
-    public:
-        void prepare(sqlite3* cx);
-        void dispose();
-        void run(sqlite3* cx);
 
-        virtual std::string get_query_text() = 0;
-        virtual void rebind_query_params(sqlite3_stmt* stmt) = 0;
-        virtual bool process_row(sqlite3_stmt* stmt) = 0;
+/*
+ * These definitions are used to set up our generic query-running mechanism.
+ *
+ * That mechanism needs some insight into query parameters and column results: how many there are, and what
+ * types they are.
+ */
+
+enum DBType {
+    INT,
+    TEXT
 };
 
-class VersionQuery: public SelectQuery {
-        DBVersion version{0,0,0};
-    public:
-        std::string get_query_text() { return "SELECT major, minor, patch FROM Version"; }
-        void rebind_query_params(sqlite3_stmt* stmt) {}
-        bool process_row(sqlite3_stmt* stmt);
-        DBVersion get_version() { return version; }
+struct TypeAndValue {
+    DBType type;
+    std::any value;
+    TypeAndValue(DBType type, std::any value): type(type), value(value) {}
 };
 
-class LocationQuery: public SelectQuery {
+struct ColumnTypeSpec {
+    DBType type;
+    bool isOptional;
+    ColumnTypeSpec(DBType type, bool isOptional):  type(type), isOptional(isOptional) {}
+};
+
+using InputParameterPack = std::vector<TypeAndValue>;
+using ColumnTypePack = std::vector<ColumnTypeSpec>;
+using SingleRowOutput = std::vector<std::any>;
+using QueryOutput = std::vector<SingleRowOutput>;
+
+
+
+
+
+/*
+ * This class acts as a very simple base class for all queries. It handles storing SQLite-specific objects,
+ * and handles the setup/teardown that is required at app startup/close.
+ */
+class BaseQuery {
+    private:
+        sqlite3* cx;
+        UnicodeString sql;
+
     protected:
-        std::optional<int> locationId;
-        std::string name;
+        sqlite3_stmt* stmt = nullptr;
+
     public:
-        void set_name(const std::string& name) { this->name = name; }
-        virtual bool process_row(sqlite3_stmt* stmt);
-        std::optional<int> get_id() {return locationId;}
+        BaseQuery(const UnicodeString& sql);
+        void prepare(sqlite3* cx);
+        void finalize();
 };
 
-class RootLocationQuery: public LocationQuery {
-    public:
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
-};
 
-class ChildLocationQuery: public LocationQuery {
-        int parentId;
-    public:
-        void set_params(const std::string& name, int parentId) {
-            this->name = name;
-            this->parentId = parentId;
+
+QueryOutput run_statement(sqlite3_stmt* stmt, const InputParameterPack& inputs, const ColumnTypePack& outputTypes);
+
+/*
+ * This template class is a gateway to all of the functionality of actually running a query (those details are not in
+ * this header file).
+ *
+ * Individual queries will subclass from this, and provide query-specific information:
+ *   - The actual SQL code
+ *   - The input parameters, if any, along with their types
+ *   - How to pull data from one row of the query result
+ *
+ * The subclasses merely need to call the superclass's constructor, and implement the `process_row` method.
+ */
+template<typename T>
+class QuerySpec: public BaseQuery {
+    private:
+        ColumnTypePack types;
+    protected:
+        QuerySpec(const UnicodeString& sql, ColumnTypePack types): BaseQuery(sql), types(types) {}
+
+        virtual T process_row(const SingleRowOutput& row) = 0;
+
+        std::vector<T> run_query(const InputParameterPack& inputs) {
+            auto output = run_statement(stmt, inputs, types);
+            std::vector<T> locations;
+            for (auto row: output) {
+                locations.push_back(process_row(row));
+            }
+            return locations;
         }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
 };
 
-class LonelyLocationQuery: public SelectQuery {
-    std::set<int> lonely_ids;
+
+// Retrieves the database version
+class VersionQuery: public QuerySpec<DBVersion> {
+    protected:
+        DBVersion process_row(const SingleRowOutput& row);
     public:
-        std::string get_query_text() { return "SELECT locationId FROM BandLocation GROUP BY locationId HAVING count(*) < 2";}
-        void rebind_query_params(sqlite3_stmt* stmt) {}
-        bool process_row(sqlite3_stmt* stmt);
-        std::set<int> get_ids() { return lonely_ids; }
+    VersionQuery();
+    DBVersion run();
 };
 
-class BandLocationQuery: public SelectQuery {
-    int bandId;
-    std::vector<DBLocation> locations;
+
+
+// Base class for queries that return DBBand objects
+class BandQueryBase: public QuerySpec<DBBand> {
+    protected:
+        DBBand process_row(const SingleRowOutput& row);
     public:
-        void set_band(int bandId) { this->bandId = bandId; }
-        std::string get_query_text() { return "SELECT Location.id, Location.name, Location.parentId FROM Location, BandLocation WHERE BandLocation.locationId = Location.id AND BandLocation.BandId = ?"; }
-        void rebind_query_params(sqlite3_stmt* stmt);
-        bool process_row(sqlite3_stmt* stmt);
-        std::vector<DBLocation> get_locations() { return locations; }
+        BandQueryBase(const UnicodeString& sqlSuffix);
 };
 
-class SingleSongQuery : public SelectQuery {
-    private:
-        DBSong song;
+// Get a Band, given its ID
+class BandQuery : public BandQueryBase {
     public:
-        bool process_row(sqlite3_stmt* stmt);
-        DBSong get_song() {return song;}
+        BandQuery();
+        std::vector<DBBand> run(int bandId);
 };
 
-class SongQuery: public SingleSongQuery {
-    private:
-        int songId;
+// Get a single Band, chosen at random
+class RandomBandQuery : public BandQueryBase {
     public:
-        void set_song_id(int songId) {this->songId = songId;}
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
+        RandomBandQuery();
+        std::vector<DBBand> run();
 };
 
-class RandomSongQuery: public SingleSongQuery {
-    std::string get_query_text();
-    void rebind_query_params(sqlite3_stmt* stmt) {}
-};
 
-class RandomSongForBandQuery: public SingleSongQuery {
-    private:
-        int band;
+
+
+// Base class for queries that return DBAlbum objects
+class AlbumQueryBase: public QuerySpec<DBAlbum> {
+    protected:
+        DBAlbum process_row(const SingleRowOutput& row);
     public:
-        void set_band(int bandId) { band = bandId; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
+        AlbumQueryBase(const UnicodeString& sqlSuffix);
 };
 
-class RandomSongForAlbumQuery: public SingleSongQuery {
-    private:
-        int album;
+// Get an Album, give its ID
+class AlbumQuery : public AlbumQueryBase {
     public:
-        void set_album(int albumId) { album = albumId; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
+        AlbumQuery();
+        std::vector<DBAlbum> run(int albumId);
 };
 
-class RandomSongForYearQuery: public SingleSongQuery {
-    private:
-        int year;
+// Get a single Album, chosen at random
+class RandomAlbumQuery : public AlbumQueryBase {
     public:
-        void set_year(int yr) { year = yr; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
+        RandomAlbumQuery();
+        std::vector<DBAlbum> run();
 };
 
-class RandomSongForLocationQuery: public SingleSongQuery {
-    private:
-        int locationId;
+// Get all Albums by a particular Band
+class AlbumsForBandQuery : public AlbumQueryBase {
     public:
-        void set_location(int locationId) { this->locationId = locationId; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
-};
-
-class OrderedSongsForAlbumQuery: public SelectQuery {
-    private:
-        std::vector<DBSong> songs;
-        int album;
-    public:
-        void set_album(int albumId) { album = albumId; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
-        bool process_row(sqlite3_stmt* stmt);
-        std::vector<DBSong> get_songs() {return songs;}
-};
-
-class OrderedSongsForBandQuery: public SelectQuery {
-    private:
-        std::vector<DBSong> songs;
-        int band;
-    public:
-        void set_band(int bandId) { band = bandId; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
-        bool process_row(sqlite3_stmt* stmt);
-        std::vector<DBSong> get_songs() {return songs;}
+        AlbumsForBandQuery();
+        std::vector<DBAlbum> run(int bandId);
 };
 
 
-class SingleBandQuery : public SelectQuery {
-    private:
-        DBBand band;
+
+
+// Base class for queries that return DBSong objects
+class SongQueryBase: public QuerySpec<DBSong> {
+    protected:
+        DBSong process_row(const SingleRowOutput& row);
     public:
-        bool process_row(sqlite3_stmt* stmt);
-        DBBand get_band() {return band;}
+        SongQueryBase(const UnicodeString& sqlSuffix);
 };
 
-class RandomBandQuery: public SingleBandQuery {
+// Get a Song, given its ID
+class SongQuery : public SongQueryBase {
     public:
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt) {}
+        SongQuery();
+        std::vector<DBSong> run(int songId);
 };
 
-class BandQuery: public SingleBandQuery {
-    private:
-        int bandId;
+// Select a Song at random
+class RandomSongQuery : public SongQueryBase {
     public:
-    void set_band(int bandId) {
-        this->bandId = bandId;
-    }
-    std::string get_query_text();
-    void rebind_query_params(sqlite3_stmt* stmt);
+        RandomSongQuery();
+        std::vector<DBSong> run();
 };
 
-class LocationFromIdQuery: public SelectQuery {
-    private:
-        int locationId;
-        DBLocation location;
+// Select a random Song, given the Band
+class RandomSongForBandQuery : public SongQueryBase {
     public:
-        std::string get_query_text() { return "SELECT id, name, parentId FROM Location WHERE id = ?";}
-        void set_id(int id) {locationId = id;}
-        void rebind_query_params(sqlite3_stmt* stmt);
-        bool process_row(sqlite3_stmt* stmt);
-        DBLocation get_location() {return location;}
+        RandomSongForBandQuery();
+        std::vector<DBSong> run(int bandId);
 };
 
-class SingleAlbumQuery : public SelectQuery {
-    private:
-        DBAlbum album;
+// Select a random Song, given the Album
+class RandomSongForAlbumQuery : public SongQueryBase {
     public:
-        bool process_row(sqlite3_stmt* stmt);
-        DBAlbum get_album() {return album;}
+        RandomSongForAlbumQuery();
+        std::vector<DBSong> run(int albumId);
 };
 
-class RandomAlbumQuery: public SingleAlbumQuery {
+// Select a random Song, given a Year
+class RandomSongForYearQuery : public SongQueryBase {
     public:
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt) {}
+        RandomSongForYearQuery();
+        std::vector<DBSong> run(const UnicodeString& year);
 };
 
-class AlbumQuery: public SingleAlbumQuery {
-    private:
-        int albumId;
+// Select a random Song, given a Location
+class RandomSongForLocationQuery : public SongQueryBase {
     public:
-    void set_album(int albumId) {
-        this->albumId = albumId;
-    }
-    std::string get_query_text();
-    void rebind_query_params(sqlite3_stmt* stmt);
+        RandomSongForLocationQuery();
+        std::vector<DBSong> run(int locationId);
 };
 
-class AlbumsForBandQuery: public SelectQuery {
-    private:
-        int bandId;
-        std::vector<DBAlbum> albums;
+// Select all Songs from an Album, in order
+class OrderedSongsForAlbumQuery : public SongQueryBase {
     public:
-        void set_band(int bandId) { this->bandId = bandId; }
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
-        bool process_row(sqlite3_stmt* stmt);
-        std::vector<DBAlbum> get_albums() { return albums; }
+        OrderedSongsForAlbumQuery();
+        std::vector<DBSong> run(int albumId);
 };
 
-class AllYearQuery: public SelectQuery {
-    private:
-        std::vector<UnicodeString> years;
+// Select all Songs from a Band, in chronological order
+class OrderedSongsForBandQuery : public SongQueryBase {
     public:
-        std::string get_query_text();
-        void rebind_query_params(sqlite3_stmt* stmt);
-        bool process_row(sqlite3_stmt* stmt);
-        std::vector<UnicodeString> get_years() { return years; }
+        OrderedSongsForBandQuery();
+        std::vector<DBSong> run(int bandId);
+};
+
+
+
+// Base class for queries that return a DBLocation
+class LocationQueryBase: public QuerySpec<DBLocation> {
+    protected:
+        DBLocation process_row(const SingleRowOutput& row);
+    public:
+        LocationQueryBase(const UnicodeString& sqlSuffix);
+};
+
+// Get a Location, given its ID
+class LocationQuery: public LocationQueryBase {
+    public:
+        LocationQuery();
+        std::vector<DBLocation> run(int locationId);
+};
+
+// Get Locations associated with particular Band
+class BandLocationQuery : public LocationQueryBase {
+    public:
+        BandLocationQuery();
+        std::vector<DBLocation> run(int bandId);
+};
+
+
+// Get IDs of all Locations that do not meet the given minimum band count
+class LonelyLocationQuery: public QuerySpec<int> {
+    protected:
+        int process_row(const SingleRowOutput& row);
+    public:
+        LonelyLocationQuery();
+        std::vector<int> run(int minimumBandCount);
+};
+
+// Get all Years for which the database has music
+class AllYearQuery : public QuerySpec<UnicodeString> {
+    protected:
+        UnicodeString process_row(const SingleRowOutput& row);
+    public:
+        AllYearQuery();
+        std::vector<UnicodeString> run();
 };

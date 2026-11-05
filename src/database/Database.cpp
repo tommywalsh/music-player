@@ -9,17 +9,6 @@
 #include <vector>
 #include <cassert>
 
-/*
- * Use "semantic" versioning when changing DB format.  mcotp-x.y.z.sqlite:
- *   - Change Z when making backwards-compatible behavior changes
- *       (e.g. adding an index to speed up certain queries)
- *   - Change Y when making backwards-compatible API changes
- *       (e.g. adding a new field to a table)
- *   - Change X when making incompatible changes
- *       (e.g. changing the name of an existing table)
- */
-const char* DB_FILENAME="mcotp-0.2.0.sqlite";
-
 
 Database::Database(const std::filesystem::path& file) {
     int flags = SQLITE_OPEN_READONLY;
@@ -39,11 +28,14 @@ bool Database::is_connected() {
 class MusicDatabaseImpl {
     public:
         VersionQuery versionQuery;
+
         BandQuery bandQuery;
         RandomBandQuery randomBandQuery;
+
         AlbumQuery albumQuery;
         RandomAlbumQuery randomAlbumQuery;
         AlbumsForBandQuery albumsForBandQuery;
+
         SongQuery songQuery;
         RandomSongQuery randomSongQuery;
         RandomSongForBandQuery randomSongForBandQuery;
@@ -52,21 +44,27 @@ class MusicDatabaseImpl {
         RandomSongForLocationQuery randomSongForLocationQuery;
         OrderedSongsForAlbumQuery orderedSongsForAlbumQuery;
         OrderedSongsForBandQuery orderedSongsForBandQuery;
-        RootLocationQuery rootLocationQuery;
-        ChildLocationQuery childLocationQuery;
-        LonelyLocationQuery lonelyLocationQuery;
+
+        LocationQuery locationQuery;
         BandLocationQuery bandLocationQuery;
-        LocationFromIdQuery locationQuery;
+
+        LonelyLocationQuery lonelyLocationQuery;
+
         AllYearQuery allYearQuery;
-        std::vector<SelectQuery*> allQueries;
+
+        std::vector<BaseQuery*> allQueries;
 
         MusicDatabaseImpl(sqlite3* cx) {
+
             allQueries.push_back(&versionQuery);
+
             allQueries.push_back(&bandQuery);
             allQueries.push_back(&randomBandQuery);
+
             allQueries.push_back(&albumQuery);
             allQueries.push_back(&randomAlbumQuery);
             allQueries.push_back(&albumsForBandQuery);
+
             allQueries.push_back(&songQuery);
             allQueries.push_back(&randomSongQuery);
             allQueries.push_back(&randomSongForBandQuery);
@@ -75,12 +73,13 @@ class MusicDatabaseImpl {
             allQueries.push_back(&randomSongForLocationQuery);
             allQueries.push_back(&orderedSongsForAlbumQuery);
             allQueries.push_back(&orderedSongsForBandQuery);
-            allQueries.push_back(&rootLocationQuery);
-            allQueries.push_back(&childLocationQuery);
-            allQueries.push_back(&lonelyLocationQuery);
-            allQueries.push_back(&bandLocationQuery);
+
             allQueries.push_back(&locationQuery);
+            allQueries.push_back(&bandLocationQuery);
+
+            allQueries.push_back(&lonelyLocationQuery);
             allQueries.push_back(&allYearQuery);
+
             for (auto q: allQueries) {
                 q->prepare(cx);
             }
@@ -88,16 +87,19 @@ class MusicDatabaseImpl {
 
         ~MusicDatabaseImpl() {
             for (auto q: allQueries) {
-                q->dispose();
+                q->finalize();
             }
         }
 };
 
+namespace {
+const DBVersion EXPECTED_VERSION = DBVersion(0, 4, 0);
+}
+
 MusicDatabase::MusicDatabase(const std::filesystem::path& file): Database(file) {
     if (is_connected()) {
         impl = std::make_unique<MusicDatabaseImpl>(cx);
-        impl->versionQuery.run(cx);
-        auto version = impl->versionQuery.get_version();
+        auto version = impl->versionQuery.run();
 
         /*
          * MCotP databases use "semantic versioning", which means:
@@ -116,119 +118,72 @@ MusicDatabase::~MusicDatabase() {
 }
 
 DBBand MusicDatabase::get_band(int bandId) {
-    impl->bandQuery.set_band(bandId);
-    impl->bandQuery.run(cx);
-    return impl->bandQuery.get_band();
+    return impl->bandQuery.run(bandId)[0];
 }
 
 DBAlbum MusicDatabase::get_album(int albumId) {
-    impl->albumQuery.set_album(albumId);
-    impl->albumQuery.run(cx);
-    return impl->albumQuery.get_album();
+    return impl->albumQuery.run(albumId)[0];
 }
 
 DBAlbum MusicDatabase::get_random_album() {
-    impl->randomAlbumQuery.run(cx);
-    return impl->randomAlbumQuery.get_album();
+    return impl->randomAlbumQuery.run()[0];
 }
 
 std::vector<DBAlbum> MusicDatabase::get_albums_for_band(int bandId) {
-    impl->albumsForBandQuery.set_band(bandId);
-    impl->albumsForBandQuery.run(cx);
-    return impl->albumsForBandQuery.get_albums();
+    return impl->albumsForBandQuery.run(bandId);
 }
 
 
 DBBand MusicDatabase::get_random_band() {
-    impl->randomBandQuery.run(cx);
-    return impl->randomBandQuery.get_band();
+    return impl->randomBandQuery.run()[0];
 }
 
 DBSong MusicDatabase::get_song(int songId) {
-    impl->songQuery.set_song_id(songId);
-    impl->songQuery.run(cx);
-    return impl->songQuery.get_song();
+    return impl->songQuery.run(songId)[0];
 }
 
 DBSong MusicDatabase::get_random_song_from_entire_database() {
-    impl->randomSongQuery.run(cx);
-    return impl->randomSongQuery.get_song();
+    return impl->randomSongQuery.run()[0];
 }
 
 DBSong MusicDatabase::get_random_song_for_band(int bandId) {
-    impl->randomSongForBandQuery.set_band(bandId);
-    impl->randomSongForBandQuery.run(cx);
-    return impl->randomSongForBandQuery.get_song();
+    return impl->randomSongForBandQuery.run(bandId)[0];
 }
 
 DBSong MusicDatabase::get_random_song_for_album(int albumId) {
-    impl->randomSongForAlbumQuery.set_album(albumId);
-    impl->randomSongForAlbumQuery.run(cx);
-    return impl->randomSongForAlbumQuery.get_song();
+    return impl->randomSongForAlbumQuery.run(albumId)[0];
 }
 
 DBSong MusicDatabase::get_random_song_for_year(int year) {
-    impl->randomSongForYearQuery.set_year(year);
-    impl->randomSongForYearQuery.run(cx);
-    return impl->randomSongForYearQuery.get_song();
+    auto yearStr = UnicodeString::from_utf8_string(std::to_string(year));
+    return impl->randomSongForYearQuery.run(yearStr)[0];
 }
 
 DBSong MusicDatabase::get_random_song_for_location(int locationId) {
-    impl->randomSongForLocationQuery.set_location(locationId);
-    impl->randomSongForLocationQuery.run(cx);
-    return impl->randomSongForLocationQuery.get_song();
+    return impl->randomSongForLocationQuery.run(locationId)[0];
 }
 
 std::vector<DBSong> MusicDatabase::get_ordered_songs_for_album(int albumId) {
-    impl->orderedSongsForAlbumQuery.set_album(albumId);
-    impl->orderedSongsForAlbumQuery.run(cx);
-    return impl->orderedSongsForAlbumQuery.get_songs();
+    return impl->orderedSongsForAlbumQuery.run(albumId);
 }
 
 std::vector<DBSong> MusicDatabase::get_ordered_songs_for_band(int bandId) {
-    impl->orderedSongsForBandQuery.set_band(bandId);
-    impl->orderedSongsForBandQuery.run(cx);
-    return impl->orderedSongsForBandQuery.get_songs();
-}
-
-std::optional<int> MusicDatabase::get_root_location_id(std::string name) {
-    impl->rootLocationQuery.set_name(name);
-    impl->rootLocationQuery.run(cx);
-    return impl->rootLocationQuery.get_id();
-}
-
-std::optional<int> MusicDatabase::get_child_location_id(std::string name, int parentId) {
-    impl->childLocationQuery.set_params(name, parentId);
-    impl->childLocationQuery.run(cx);
-    return impl->childLocationQuery.get_id();
-}
-
-std::optional<int> MusicDatabase::get_location_id(std::string name, std::optional<int> parentId) {
-    if (parentId) {
-        return get_child_location_id(name, *parentId);
-    } else {
-        return get_root_location_id(name);
-    }
+    return impl->orderedSongsForBandQuery.run(bandId);
 }
 
 std::set<int> MusicDatabase::get_lonely_location_ids() {
-    impl->lonelyLocationQuery.run(cx);
-    return impl->lonelyLocationQuery.get_ids();
+    auto ids = impl->lonelyLocationQuery.run(2);
+    return std::set<int>(ids.begin(), ids.end());
 }
 
 std::vector<DBLocation> MusicDatabase::get_locations_for_band(int bandId) {
-    impl->bandLocationQuery.set_band(bandId);
-    impl->bandLocationQuery.run(cx);
-    return impl->bandLocationQuery.get_locations();
+    return impl->bandLocationQuery.run(bandId);
 }
 
 DBLocation MusicDatabase::get_location(int locationId) {
-    impl->locationQuery.set_id(locationId);
-    impl->locationQuery.run(cx);
-    return impl->locationQuery.get_location();
+    return impl->locationQuery.run(locationId)[0];
 }
 
 std::vector<UnicodeString> MusicDatabase::get_all_years() {
-    impl->allYearQuery.run(cx);
-    return impl->allYearQuery.get_years();
+    return impl->allYearQuery.run();
 }

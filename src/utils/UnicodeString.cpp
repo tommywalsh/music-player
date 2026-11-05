@@ -4,10 +4,19 @@
 
 class UnicodeStringImpl {
     public:
+        // We store our text as a "string" of Unicode codepoint numbers.
         std::basic_string<uint32_t> codepoints;
 };
 
-size_t get_byte_count_from_leading_byte(unsigned char leadingByte) {
+
+
+/*
+ * Utility functions for decoding text from bytes
+ */
+namespace decode {
+
+size_t get_byte_count_from_leading_utf8_byte(unsigned char leadingByte) {
+    // The first few bits of the first byte gives the number of bytes used for a UTF8-encoded codepoint.
     if (leadingByte < 0b10000000) {
         return 1;
     } else if (leadingByte < 0b11100000) {
@@ -19,24 +28,27 @@ size_t get_byte_count_from_leading_byte(unsigned char leadingByte) {
     }
 }
 
+// Pulls the semantically-significant bits from the first byte of a UTF8-encoded codepoint.
 uint8_t get_utf8_leading_bits(unsigned char leadingByte, size_t bytesInChar) {
     auto shift = 7 - bytesInChar;
     auto mask = 0xff >> shift;
     return leadingByte & mask;
 }
 
+// Pulls the semantically-significant bits from a not-first byte of a UTF8-encoded codepoint.
 uint8_t get_utf8_trailing_bits(unsigned char trailingByte) {
     return trailingByte & 0x3f;
 }
 
 
-// Template works for `char` `signed char` and `unsigned char`
+// This template works for bytestrings using `char*` `signed char*` and `unsigned char*`
+// It will extract the Unicode codepoints from the given UTF8-encoded bytestring
 template <typename CharType>
 void codepoints_from_utf8_char_ptr(std::basic_string<uint32_t>& encodedStr, CharType* bytes) {
     const CharType* nextCodepoint = bytes;
     while (*nextCodepoint != '\0') {
         auto firstByte = *nextCodepoint;
-        auto numBytes = get_byte_count_from_leading_byte(firstByte);
+        auto numBytes = get_byte_count_from_leading_utf8_byte(firstByte);
         if (numBytes == 1) {
             // 1-byte chars are stored as-is
             char codepoint = *(reinterpret_cast<char*>(&firstByte));
@@ -67,65 +79,77 @@ void codepoints_from_utf8_char_ptr(std::basic_string<uint32_t>& encodedStr, Char
     }
 }
 
+} // namespace decode
+
+
+
+/*
+ * Utility functions for encoding text as bytes
+ */
+namespace encode {
+    void encode_utf8_single_byte_codepoint(std::string& str, uint32_t codepoint) {
+        // Single-byte codepoints are stored as-is for UTF-8.
+        uint8_t byte = codepoint;
+        str.push_back(byte);
+    }
+
+    void encode_utf8_multibyte_codepoint(std::string& str, uint32_t codepoint) {
+        uint32_t bits = codepoint;
+        uint8_t leadingByte;
+        uint8_t trailingBytes[3];
+
+        // Different codepoints use different numbers of bytes, based on the minimum number of bits needed to store
+        // the codepoint number: 2 bytes for 11 bits or less, 3 bytes for 16 bits, 4 bytes for the rest.
+        std::size_t num_trailers = (codepoint < 0x800) ? 1 : ( (codepoint < 0x10000) ? 2 : 3);
+
+        // Working backwards, we store six bits into each trailing byte, and add a two-bit header.
+        const uint32_t SIX_BITS = 0x3f;
+        const uint8_t TRAILING_HEADER = 0x80;
+        trailingBytes[2] = (bits & SIX_BITS) | TRAILING_HEADER;
+        bits >>= 6;
+        if (num_trailers > 1) {
+            trailingBytes[1] = (bits & SIX_BITS) | TRAILING_HEADER;
+            bits >>= 6;
+            if (num_trailers > 2) {
+                trailingBytes[0] = (bits & SIX_BITS) | TRAILING_HEADER;
+                bits >>= 6;
+            }
+        }
+
+        // The leading byte has a prefix that depends on the number of bytes, plus then space for
+        // three to five additional bits used for the codepoint.
+        auto numLeadingOnes = num_trailers + 1;
+        auto shiftAmount = 8 - numLeadingOnes;
+        auto header = 0xff << shiftAmount;
+        leadingByte = bits | header;
+
+        // Finally, we serialize our bytes to the provided std::string
+        str.push_back(leadingByte);
+        if (num_trailers > 1) {
+            if (num_trailers > 2) {
+                str.push_back(trailingBytes[0]);
+            }
+            str.push_back(trailingBytes[1]);
+        }
+        str.push_back(trailingBytes[2]);
+    }
+
+    void encode_single_codepoint_as_utf8(std::string& str, uint32_t codepoint) {
+        if (codepoint <= 0x80) {
+            encode_utf8_single_byte_codepoint(str, codepoint);
+        } else {
+            encode_utf8_multibyte_codepoint(str, codepoint);
+        }
+    }
+} // namespace encode
 
 UnicodeString::UnicodeString(): impl(std::make_unique<UnicodeStringImpl>()) {}
-
-void encode_single_byte_codepoint(std::string& str, uint32_t codepoint) {
-    uint8_t byte = codepoint;
-    str.push_back(byte);
-}
-
-void encode_multibyte_codepoint(std::string& str, uint32_t codepoint) {
-    uint32_t bits = codepoint;
-    uint8_t leadingByte;
-    uint8_t trailingBytes[3];
-
-    // 11 bits uses 2 bytes, 16 uses 3, else 4
-    std::size_t num_trailers = (codepoint < 0x800) ? 1 : ( (codepoint < 0x10000) ? 2 : 3);
-
-    const uint32_t SIX_BITS = 0x3f;
-    const uint8_t TRAILING_HEADER = 0x80;
-
-    trailingBytes[2] = (bits & SIX_BITS) | TRAILING_HEADER;
-    bits >>= 6;
-    if (num_trailers > 1) {
-        trailingBytes[1] = (bits & SIX_BITS) | TRAILING_HEADER;
-        bits >>= 6;
-        if (num_trailers > 2) {
-            trailingBytes[0] = (bits & SIX_BITS) | TRAILING_HEADER;
-            bits >>= 6;
-        }
-    }
-
-    auto numLeadingOnes = num_trailers + 1;
-    auto shiftAmount = 8 - numLeadingOnes;
-    auto header = 0xff << shiftAmount;
-    leadingByte = bits | header;
-
-    str.push_back(leadingByte);
-    if (num_trailers > 1) {
-        if (num_trailers > 2) {
-            str.push_back(trailingBytes[0]);
-        }
-        str.push_back(trailingBytes[1]);
-    }
-    str.push_back(trailingBytes[2]);
-}
-
-void encode_single_codepoint(std::string& str, uint32_t codepoint) {
-    if (codepoint <= 0x80) {
-        encode_single_byte_codepoint(str, codepoint);
-    } else {
-        encode_multibyte_codepoint(str, codepoint);
-    }
-}
 
 std::string UnicodeString::to_utf8_string() const {
     std::string result;
     for (auto codepoint: impl->codepoints) {
-        encode_single_codepoint(result, codepoint);
+        encode::encode_single_codepoint_as_utf8(result, codepoint);
     }
-    // TODO: cache result?
     return result;
 }
 
@@ -138,12 +162,13 @@ std::size_t UnicodeString::codepoint_length() const {
 }
 
 std::size_t UnicodeString::glyph_length() const {
-//    std::basic_string<wchar_t> wcstr(impl->codepoints.begin(), impl->codepoints.end());
     std::basic_string<wchar_t> wcstr;
     for (auto cp : impl->codepoints) {
         wchar_t wcp = cp;
         wcstr.push_back(wcp);
     }
+
+    // wcswidth gives the number of "columns" needed to display the text.
     auto w = wcswidth(wcstr.c_str(), impl->codepoints.length());
     return w;
 }
@@ -163,21 +188,15 @@ std::vector<UnicodeString> UnicodeString::split_on_codepoint(uint32_t codepoint)
     return allStrings;
 }
 
-char uchar_to_char(unsigned char c) {
-    // Although "char" and "unsigned char" are different C++ types, the underlying bit pattern for UTF8 is identical
-    // Thus, a reinterpret_cast is safe here
-    return *(reinterpret_cast<char*>(&c));
-}
-
 UnicodeString UnicodeString::from_utf8_uchar(const unsigned char* bytes) {
     UnicodeString str;
-    codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);
+    decode::codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);
     return str;
 }
 
 UnicodeString UnicodeString::from_utf8_char(const char* bytes) {
     UnicodeString str;
-    codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);
+    decode::codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);
     return str;
 }
 

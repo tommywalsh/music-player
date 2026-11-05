@@ -7,11 +7,9 @@
 #include <string>
 #include <cassert>
 
-const std::string BASE_BAND_SELECT = "SELECT id, name, sortName FROM Band ";
-const std::string BASE_ALBUM_SELECT = "SELECT id, name, bandId, year FROM Album ";
-const std::string BASE_SONG_SELECT = "SELECT id, name, path, bandId, albumId, trackIndex, year FROM Song ";
 
-
+// Utility functions for pulling data from SQLite3
+namespace {
 std::optional<UnicodeString> get_optional_column_ustring(sqlite3_stmt* stmt, int col) {
     if (sqlite3_column_type(stmt, col) == SQLITE_TEXT) {
         return UnicodeString::from_utf8_uchar(sqlite3_column_text(stmt, col));
@@ -31,260 +29,339 @@ std::optional<int> get_optional_column_int(sqlite3_stmt* stmt, int col) {
 UnicodeString get_column_ustring(sqlite3_stmt* stmt, int col) {
     return UnicodeString::from_utf8_uchar(sqlite3_column_text(stmt, col));
 }
-
-DBBand extract_band(sqlite3_stmt* stmt) {
-    return DBBand(
-        sqlite3_column_int(stmt, 0),
-        get_column_ustring(stmt, 1),
-        get_column_ustring(stmt, 2));
-}
-
-DBAlbum extract_album(sqlite3_stmt* stmt) {
-    DBAlbum albumData;
-    albumData.id = sqlite3_column_int(stmt, 0);
-    albumData.name = get_column_ustring(stmt, 1);
-    albumData.bandId = sqlite3_column_int(stmt, 2);
-    albumData.year = get_optional_column_ustring(stmt, 3);
-    return albumData;
-}
-
-DBSong extract_song(sqlite3_stmt* stmt) {
-    DBSong songData;
-    songData.id = sqlite3_column_int(stmt, 0);
-    songData.name = get_column_ustring(stmt, 1);
-    songData.path = get_column_ustring(stmt, 2);
-    songData.bandId = sqlite3_column_int(stmt, 3);
-    songData.albumId = get_optional_column_int(stmt, 4);
-    songData.trackIndex = get_optional_column_int(stmt, 5);
-    songData.year = get_optional_column_ustring(stmt, 6);
-    return songData;
-}
+} // end namespace
 
 
-void SelectQuery::prepare(sqlite3* cx) {
-    assert(stmt == nullptr);
-    std::string queryText = get_query_text();
-    auto result = sqlite3_prepare_v2(cx, queryText.c_str(), -1, &stmt, nullptr);
+
+
+
+BaseQuery::BaseQuery(const UnicodeString& sql): sql(sql) {}
+
+void BaseQuery::prepare(sqlite3* cx) {
+    this->cx = cx;
+    auto result = sqlite3_prepare_v2(this->cx, sql.to_utf8_string().c_str(), -1, &stmt, nullptr);
     assert(result == SQLITE_OK);
 }
 
-void SelectQuery::run(sqlite3* cx) {
-    sqlite3_reset(stmt);
-    sqlite3_clear_bindings(stmt);
-    rebind_query_params(stmt);
-    bool keepGoing = false;
-    do {
-        auto result = sqlite3_step(stmt);
-        if (result != SQLITE_ROW) break;
-        keepGoing = process_row(stmt);
-    } while(keepGoing);
+void BaseQuery::finalize() {
+    sqlite3_finalize(stmt);
+    stmt = nullptr;
+    cx = nullptr;
 }
 
-void SelectQuery::dispose() {
-    if (stmt) {
-        sqlite3_finalize(stmt);
+
+
+// Utility functions for marshalling C++ types into SQLite paramaters
+namespace {
+TypeAndValue make_param(const UnicodeString& str) {
+    return TypeAndValue(TEXT, str);
+}
+
+TypeAndValue make_param(int intVal) {
+    return TypeAndValue(INT, intVal);
+}
+
+InputParameterPack make_params() {
+    return InputParameterPack();
+}
+
+template <typename T1>
+InputParameterPack make_params(T1 p1) {
+    return InputParameterPack{make_param(p1)};
+}
+
+void bind_param(sqlite3_stmt* stmt, int position, const TypeAndValue& param) {
+    if (param.type == INT) {
+        sqlite3_bind_int(stmt, position, std::any_cast<int>(param.value));
+    } else {
+        assert(param.type == TEXT);
+        auto text = std::any_cast<UnicodeString>(param.value);
+        sqlite3_bind_text(stmt, position, text.to_utf8_string().c_str(), -1, nullptr);
     }
 }
 
-bool LonelyLocationQuery::process_row(sqlite3_stmt* stmt) {
-    lonely_ids.insert(sqlite3_column_int(stmt, 0));
-    return true;
-};
+void bind_params(sqlite3_stmt* stmt, const InputParameterPack& params) {
+
+    int pos = 1;  // input params count from 1
+    for (auto param: params) {
+        bind_param(stmt, pos, param);
+        ++pos;
+    }
+}
+} // end namespace
 
 
-bool VersionQuery::process_row(sqlite3_stmt* stmt) {
-    version.major = sqlite3_column_int(stmt, 0);
-    version.minor = sqlite3_column_int(stmt, 1);
-    version.patch = sqlite3_column_int(stmt, 2);
-    return false;
+
+// Utilty function for marshalling SQLite outputs into C++ types
+namespace {
+std::any get_column(sqlite3_stmt* stmt, int columnNumber, ColumnTypeSpec spec) {
+    if (spec.type == INT) {
+        if (spec.isOptional) {
+            return get_optional_column_int(stmt, columnNumber);
+        } else {
+            return sqlite3_column_int(stmt, columnNumber);
+        }
+    } else {
+        assert(spec.type == TEXT);
+        if (spec.isOptional) {
+            return get_optional_column_ustring(stmt, columnNumber);
+        } else {
+            return get_column_ustring(stmt, columnNumber);
+        }
+    }
 }
 
-bool SingleBandQuery::process_row(sqlite3_stmt *stmt) {
-    band = extract_band(stmt);
-    return false;
+SingleRowOutput process_single_row(sqlite3_stmt* stmt, const ColumnTypePack& outputSpecs) {
+    SingleRowOutput output;
+    int pos = 0; // output columns count from 0
+    for (auto spec: outputSpecs) {
+        output.push_back(get_column(stmt, pos, spec));
+        ++pos;
+    }
+    return output;
 }
-
-std::string BandQuery::get_query_text() {
-    return BASE_BAND_SELECT + "where id = ?";
-}
-
-void BandQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_int(stmt, 1, bandId);
-}
-
-std::string RandomBandQuery::get_query_text() {
-    return BASE_BAND_SELECT + "ORDER BY random()";
-}
+} // end namespace
 
 
-bool SingleAlbumQuery::process_row(sqlite3_stmt *stmt) {
-    album = extract_album(stmt);
-    return false;
-}
-
-std::string AlbumQuery::get_query_text() {
-    return BASE_ALBUM_SELECT + "where id = ?";
-}
-
-void AlbumQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_int(stmt, 1, albumId);
-}
-
-std::string RandomAlbumQuery::get_query_text() {
-    return BASE_BAND_SELECT + "ORDER BY random()";
-}
 
 
-std::string AlbumsForBandQuery::get_query_text() {
-    return "SELECT id, name FROM Album WHERE bandId = ? ORDER BY year, yearOrdinal, name";
-}
+/*
+ * This is the fully generic SQLite3 query runner.
+ *
+ * Note that this code will always process every single row of the query, and store all of the results to memory.
+ *
+ * It would be "better" to only process rows as they are needed. For example, by returning some sort of "accessor"
+ * object, rather than returning the whole set of results.  However, this app never actually has the need to run any
+ * queries with large amounts of outputs. So in our case we can skip the code (and cognitive) complexity of
+ * bothering with that, at least for now.
+ */
 
-void AlbumsForBandQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_int(stmt, 1, bandId);
-    albums.clear();
-}
+QueryOutput run_statement(sqlite3_stmt* stmt, const InputParameterPack& inputs, const ColumnTypePack& outputTypes) {
+    sqlite3_reset(stmt);
+    sqlite3_clear_bindings(stmt);
+    bind_params(stmt, inputs);
 
-bool AlbumsForBandQuery::process_row(sqlite3_stmt* stmt) {
-    albums.push_back(extract_album(stmt));
-    return true;
-}
-
-
-bool SingleSongQuery::process_row(sqlite3_stmt *stmt) {
-     song = extract_song(stmt);
-     return false; // Always ask for only one song
-}
-
-std::string SongQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE id = ?";
-}
-
-void SongQuery::rebind_query_params(sqlite3_stmt *stmt) {
-    sqlite3_bind_int(stmt, 1, songId);
-}
-
-std::string RandomSongQuery::get_query_text() {
-    return BASE_SONG_SELECT + "ORDER BY random()";
-}
-
-std::string RandomSongForBandQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE bandId = ? ORDER BY random()";
-}
-
-void RandomSongForBandQuery::rebind_query_params(sqlite3_stmt *stmt) {
-    sqlite3_bind_int(stmt, 1, band);
-};
-
-std::string RandomSongForAlbumQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE albumId = ? ORDER BY random()";
-}
-
-void RandomSongForAlbumQuery::rebind_query_params(sqlite3_stmt *stmt) {
-    sqlite3_bind_int(stmt, 1, album);
-};
-
-std::string RandomSongForYearQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE year = ? ORDER BY random()";
-}
-
-void RandomSongForYearQuery::rebind_query_params(sqlite3_stmt *stmt) {
-    auto yearStr = std::to_string(year);
-    sqlite3_bind_text(stmt, 1, yearStr.c_str(), -1, nullptr);
-};
-
-std::string RandomSongForLocationQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE bandId IN (SELECT bandId FROM BandLocation WHERE locationId = ?) ORDER BY random()";
-}
-
-void RandomSongForLocationQuery::rebind_query_params(sqlite3_stmt *stmt) {
-    sqlite3_bind_int(stmt, 1, locationId);
-};
-
-std::string OrderedSongsForAlbumQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE albumId = ? ORDER BY trackIndex";
-}
-
-void OrderedSongsForAlbumQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_int(stmt, 1, album);
-    songs.clear();
-}
-
-bool OrderedSongsForAlbumQuery::process_row(sqlite3_stmt* stmt) {
-    songs.push_back(extract_song(stmt));
-    return true; // Always ask for additional songs (if available)
-}
-
-std::string OrderedSongsForBandQuery::get_query_text() {
-    return BASE_SONG_SELECT + "WHERE bandId = ? ORDER BY year, yearOrdinal, trackIndex";
-}
-
-void OrderedSongsForBandQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_int(stmt, 1, band);
-}
-
-bool OrderedSongsForBandQuery::process_row(sqlite3_stmt* stmt) {
-    songs.push_back(extract_song(stmt));
-    return true; // Always ask for additional songs (if available)
+    QueryOutput output;
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        output.push_back(process_single_row(stmt, outputTypes));
+    }
+    return output;
 }
 
 
-void LocationFromIdQuery::rebind_query_params(sqlite3_stmt* stmt){
-    sqlite3_bind_int(stmt, 1, locationId);
+namespace {
+ColumnTypeSpec opt(DBType type) {return ColumnTypeSpec(type, true);}
+ColumnTypeSpec req(DBType type) {return ColumnTypeSpec(type, false);}
 }
 
-bool LocationFromIdQuery::process_row(sqlite3_stmt* stmt) {
-    location.id = sqlite3_column_int(stmt, 0);
-    location.name = get_column_ustring(stmt, 1);
-    location.parentId = sqlite3_column_int(stmt, 2);
-    return false;
+
+
+VersionQuery::VersionQuery(): QuerySpec("SELECT major, minor, patch FROM Version"_us,
+    {req(INT), req(INT), req(INT)}) {}
+
+DBVersion VersionQuery::process_row(const SingleRowOutput& row) {
+    return DBVersion{
+        std::any_cast<int>(row[0]),
+        std::any_cast<int>(row[1]),
+        std::any_cast<int>(row[2]),
+    };
 }
 
-bool LocationQuery::process_row(sqlite3_stmt* stmt) {
-    locationId = sqlite3_column_int(stmt, 0);
-    return false;
+DBVersion VersionQuery::run() {
+    auto params = make_params();
+    return run_query(params)[0];
 }
 
-std::string RootLocationQuery::get_query_text() {
-    return "SELECT id FROM Location WHERE name = ? and parentId IS NULL";
+
+
+
+
+
+AllYearQuery::AllYearQuery(): QuerySpec("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year"_us,
+    {req(TEXT)}) {}
+
+UnicodeString AllYearQuery::process_row(const SingleRowOutput& row) {
+    return std::any_cast<UnicodeString>(row[0]);
 }
 
-void RootLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_text(stmt, 1, name.c_str(), -1, nullptr);
-    locationId = std::optional<int>();
+std::vector<UnicodeString> AllYearQuery::run() {
+    auto params = make_params();
+    return run_query(params);
 }
 
-std::string ChildLocationQuery::get_query_text() {
-    return "SELECT id FROM Location WHERE name = ? AND parentId = ?";
+namespace {
+    const auto BASE_BAND_SELECT = "SELECT id, name, sortName FROM Band "_us;
+    const auto BASE_ALBUM_SELECT = "SELECT id, name, year, yearOrdinal, bandId FROM Album "_us;
+    const auto BASE_SONG_SELECT = "SELECT id, name, path, year, yearOrdinal, bandId, albumId, trackIndex FROM Song "_us;
+    const auto BASE_LOCATION_SELECT = "SELECT Location.id, Location.name, Location.parentId FROM Location "_us;
 }
 
-void ChildLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_text(stmt, 1, name.c_str(), -1, nullptr);
-    sqlite3_bind_int(stmt, 2, parentId);
-    locationId = std::optional<int>();
+
+DBBand BandQueryBase::process_row(const SingleRowOutput& row) {
+    return DBBand(
+        std::any_cast<int>(row[0]),
+        std::any_cast<UnicodeString>(row[1]),
+        std::any_cast<UnicodeString>(row[2])
+    );
 }
 
-void BandLocationQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    sqlite3_bind_int(stmt, 1, bandId);
-    locations.clear();
+BandQueryBase::BandQueryBase(const UnicodeString& sqlSuffix): QuerySpec(BASE_BAND_SELECT + sqlSuffix,
+    {req(INT), req(TEXT), req(TEXT)}) {}
+
+BandQuery::BandQuery(): BandQueryBase("where id = ?"_us) {}
+
+std::vector<DBBand> BandQuery::run(int bandId) {
+    return run_query(make_params(bandId));
 }
 
-bool BandLocationQuery::process_row(sqlite3_stmt* stmt) {
-    auto id = sqlite3_column_int(stmt, 0);
-    auto name = get_column_ustring(stmt, 1);
-    auto parent = get_optional_column_int(stmt, 2);
-    locations.push_back(DBLocation(id, name, parent));
-    return true;
+RandomBandQuery::RandomBandQuery(): BandQueryBase("ORDER BY random()"_us) {}
+
+std::vector<DBBand> RandomBandQuery::run() {
+    return run_query(make_params());
 }
 
-std::string AllYearQuery::get_query_text() {
-    return "SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year";
+
+
+DBAlbum AlbumQueryBase::process_row(const SingleRowOutput& row) {
+    DBAlbum album;
+    album.id = std::any_cast<int>(row[0]);
+    album.name = std::any_cast<UnicodeString>(row[1]);
+    album.year = std::any_cast<std::optional<UnicodeString>>(row[2]);
+    album.yearOrdinal = std::any_cast<std::optional<int>>(row[3]);
+    album.bandId = std::any_cast<int>(row[4]);
+    return album;
 }
 
-void AllYearQuery::rebind_query_params(sqlite3_stmt* stmt) {
-    years.clear();
+AlbumQueryBase::AlbumQueryBase(const UnicodeString& sqlSuffix): QuerySpec(BASE_ALBUM_SELECT + sqlSuffix,
+    {req(INT), req(TEXT), opt(TEXT), opt(INT), req(INT)}) {}
+
+AlbumQuery::AlbumQuery(): AlbumQueryBase("where id = ?"_us) {}
+
+std::vector<DBAlbum> AlbumQuery::run(int albumId) {
+    return run_query(make_params(albumId));
 }
 
-bool AllYearQuery::process_row(sqlite3_stmt* stmt) {
-    years.push_back(get_column_ustring(stmt, 0));
-    return true;
+AlbumsForBandQuery::AlbumsForBandQuery(): AlbumQueryBase("WHERE bandId = ? ORDER BY year, yearOrdinal, name"_us) {}
+
+std::vector<DBAlbum> AlbumsForBandQuery::run(int bandId) {
+    return run_query(make_params(bandId));
+}
+
+RandomAlbumQuery::RandomAlbumQuery(): AlbumQueryBase("ORDER BY random()"_us) {}
+
+std::vector<DBAlbum> RandomAlbumQuery::run() {
+    return run_query(make_params());
+}
+
+
+
+
+
+
+DBSong SongQueryBase::process_row(const SingleRowOutput& row) {
+    DBSong song;
+    song.id = std::any_cast<int>(row[0]);
+    song.name = std::any_cast<UnicodeString>(row[1]);
+    song.path = std::any_cast<UnicodeString>(row[2]);
+    song.year = std::any_cast<std::optional<UnicodeString>>(row[3]);
+    song.yearOrdinal = std::any_cast<std::optional<int>>(row[4]);
+    song.bandId = std::any_cast<int>(row[5]);
+    song.albumId = std::any_cast<std::optional<int>>(row[6]);
+    song.trackIndex = std::any_cast<std::optional<int>>(row[7]);
+    return song;
+}
+
+SongQueryBase::SongQueryBase(const UnicodeString& sqlSuffix): QuerySpec(BASE_SONG_SELECT + sqlSuffix,
+    {req(INT), req(TEXT), req(TEXT), opt(TEXT), opt(INT), req(INT), opt(INT), opt(INT)}) {}
+
+SongQuery::SongQuery(): SongQueryBase("where id = ?"_us) {}
+
+std::vector<DBSong> SongQuery::run(int locationId) {
+    return run_query(make_params(locationId));
+}
+
+RandomSongQuery::RandomSongQuery(): SongQueryBase("ORDER BY random() LIMIT 1"_us) {}
+
+std::vector<DBSong> RandomSongQuery::run() {
+    return run_query(make_params());
+}
+
+RandomSongForBandQuery::RandomSongForBandQuery(): SongQueryBase("WHERE bandId = ? ORDER BY random() LIMIT 1"_us) {}
+
+std::vector<DBSong> RandomSongForBandQuery::run(int bandId) {
+    return run_query(make_params(bandId));
+}
+
+RandomSongForAlbumQuery::RandomSongForAlbumQuery(): SongQueryBase("WHERE albumId = ? ORDER BY random() LIMIT 1"_us) {}
+
+std::vector<DBSong> RandomSongForAlbumQuery::run(int albumId) {
+    return run_query(make_params(albumId));
+}
+
+RandomSongForYearQuery::RandomSongForYearQuery(): SongQueryBase("WHERE year = ? ORDER BY random() LIMIT 1"_us) {}
+
+std::vector<DBSong> RandomSongForYearQuery::run(const UnicodeString& year) {
+    return run_query(make_params(year));
+}
+
+RandomSongForLocationQuery::RandomSongForLocationQuery(): SongQueryBase("WHERE bandId IN (SELECT bandId FROM BandLocation WHERE locationId = ?) ORDER BY random() LIMIT 1"_us) {}
+
+std::vector<DBSong> RandomSongForLocationQuery::run(int locationId) {
+    return run_query(make_params(locationId));
+}
+
+OrderedSongsForAlbumQuery::OrderedSongsForAlbumQuery(): SongQueryBase("WHERE albumId = ? ORDER BY trackIndex"_us) {}
+
+std::vector<DBSong> OrderedSongsForAlbumQuery::run(int albumId) {
+    return run_query(make_params(albumId));
+}
+
+OrderedSongsForBandQuery::OrderedSongsForBandQuery(): SongQueryBase("WHERE bandId = ? ORDER BY year, yearOrdinal, trackIndex"_us) {}
+
+std::vector<DBSong> OrderedSongsForBandQuery::run(int bandId) {
+    return run_query(make_params(bandId));
+}
+
+
+
+
+
+
+
+DBLocation LocationQueryBase::process_row(const SingleRowOutput& row) {
+    return DBLocation(
+        std::any_cast<int>(row[0]),
+        std::any_cast<UnicodeString>(row[1]),
+        std::any_cast<std::optional<int>>(row[2])
+    );
+}
+
+LocationQueryBase::LocationQueryBase(const UnicodeString& sqlSuffix): QuerySpec(BASE_LOCATION_SELECT + sqlSuffix,
+    {req(INT), req(TEXT), opt(INT)}) {}
+
+LocationQuery::LocationQuery(): LocationQueryBase("where id = ?"_us) {}
+
+std::vector<DBLocation> LocationQuery::run(int locationId) {
+    return run_query(make_params(locationId));
+}
+
+BandLocationQuery::BandLocationQuery(): LocationQueryBase(", BandLocation WHERE BandLocation.locationId = Location.id AND BandLocation.bandId = ?"_us) {}
+
+std::vector<DBLocation> BandLocationQuery::run(int bandId) {
+    return run_query(make_params(bandId));
+}
+
+
+
+
+
+LonelyLocationQuery::LonelyLocationQuery(): QuerySpec("SELECT locationId FROM BandLocation GROUP BY locationId HAVING count(*) < ?"_us,
+    {req(INT)}){}
+
+int LonelyLocationQuery::process_row(const SingleRowOutput& row) {
+    return std::any_cast<int>(row[0]);
+}
+
+std::vector<int> LonelyLocationQuery::run(int minimumBandCount) {
+    return run_query(make_params(minimumBandCount));
 }

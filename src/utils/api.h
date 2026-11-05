@@ -66,35 +66,45 @@ void global_quit();
 // Call this from main thread to wait for a quit request
 void wait_for_global_quit();
 
+
+// Mainly for debugging. Call this to get a handle to a stream that will write to a log file.
 std::ofstream& log();
 
 
 /**
  * This class is a simple string object that supports any Unicode string.
  *
- * This class is not designed to be particularly efficient. We are not storing huge strings, nor are we doing lots of
- * string copies. Therefore, this class is likely "slow", but not in a way that will have any observable impact.
+ * The goal is to use this class for virtually all strings in the app. When we take in text data from a 3rd-party API,
+ * we immediately convert to UnicodeString. Likewise, when we pass text out, we want until the last moment to convert
+ * from this class.
  *
- * Instead, this class is designed so that it's easier for the programmer to keep a clear distinction between three
- * concepts that are often confused/comingled, but are actually three TOTALLY DIFFERENT THINGS:
+ * We don't do a ton of string processing in this app. Usually we're just passing string from one place to another.
+ * So, this class isn't designed to be particularly easy to work with, nor has much thought been put into efficiency
+ * of text modfication.
+ *
+ * This class intentionally does not provide "helpful" implicit conversions to/from other C++ string types, such as
+ * std::string or char*, etc. This is because it wants to force the programmer to keep a clear distinction between
+ * three concepts that are often confused/comingled, but are actually three TOTALLY DIFFERENT THINGS:
  *    - The bytes used to represent the string in memory or storage (sometimes called "characters")
  *    - The Unicode codepoints that comprise the string (sometimes called "characters")
  *    - The visible text units used to display the string (sometimes called "characters")
  *
- * So, for example, this class does not have a "length()" method. Instead, you must make a decision about whether you
- * care about the number of bytes, the number of codepoints, or the number of glyphs.
- *
- * Also, this class has no implicit conversions from std::string or char*, etc. Rather, you have to explicitly declare
- * what you are converting from, e.g by calling "from_utf8_string()". Hopefully this will cause you to take a second
- * to confirm that you, in fact, are aware of what exactly you are converting from.
+ * So, for example, this class does not have a "length()" method. That's because "length" is ambiguous. Do you want to
+ * know the number of bytes? Or the number of codepoints? Or how many visible text items? This class forces you to
+ * explicitly choose one.
  *
  * The internal representation of the string is purposefully hidden behind a private implementation. These details
  * should not matter to users of the class.
+ *
+ * If/when we need to do any text processing on these strings in the future (e.g. searching, capatilization, etc.),
+ * helper methods should be added to this class. (We shouldn't, for example, convert to a std::string, then do an
+ * operation, then convert back).
  */
 class UnicodeStringImpl;
 class UnicodeString {
     std::unique_ptr<UnicodeStringImpl> impl;
     public:
+        // Note: the most common way to create a UnicodeString is with a literal (see operator"" below)
         UnicodeString();
 
         UnicodeString(const UnicodeString& other);
@@ -134,6 +144,10 @@ class UnicodeString {
 UnicodeString operator ""_us(const char*, std::size_t);
 
 
+/*
+ * A simple data structure holding an integer ID, and a text representation
+ * This is meant to hold values for different types of data, such as a Band or an Album
+ */
 struct PropValue {
     int id;
     UnicodeString text;

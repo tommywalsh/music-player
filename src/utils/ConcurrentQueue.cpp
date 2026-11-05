@@ -6,6 +6,8 @@
 #include <condition_variable>
 
 /*
+ * This queue class is designed for one thread to send data/messages to other threads.
+ *
  * At this point, we have no need to worry about performance. That MIGHT change in the future, though.
  * So, we just use simple mutex-locking on push and pop operations. But, we do hide all of this
  * behind an API that will enable us to change away from a mutex in future, if needed.
@@ -25,9 +27,12 @@ struct ConcurrentQueue::Impl {
 
     GenericMessage pop() {
         std::unique_lock lock{qMutex};
+
+        // Wait forever, or for an item to appear on the queue, whichever comes first.
         while (wrappedQ.empty()) {
             emptyCondition.wait(lock); // Release the lock until we're signaled
         }
+
         // At this point, we own the lock and the queue is not empty
         GenericMessage retval = wrappedQ.front();
         wrappedQ.pop();

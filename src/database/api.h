@@ -11,16 +11,12 @@
 
 class sqlite3;
 
-class Database {
-    protected:
-        sqlite3* cx;
-        bool opened;
-    public:
-        Database(const std::filesystem::path& file);
-        ~Database();
-        bool is_connected();
-};
-
+/*
+ * The following classes model the various tables in the database.
+ *
+ * There is no attempt to provide a helpful interface (see "collection" for that!). Each object is simply the
+ * contents of one row of the relevant table.
+ */
 struct DBBand {
     int id;
     UnicodeString name;
@@ -33,8 +29,9 @@ struct DBBand {
 struct DBAlbum {
     int id;
     UnicodeString name;
-    int bandId;
     std::optional<UnicodeString> year;
+    std::optional<int> yearOrdinal;
+    int bandId;
 };
 
 struct DBSong {
@@ -42,6 +39,7 @@ struct DBSong {
     UnicodeString name;
     UnicodeString path;
     std::optional<UnicodeString> year;
+    std::optional<int> yearOrdinal;
     int bandId;
     std::optional<int> albumId;
     std::optional<int> trackIndex;
@@ -55,6 +53,27 @@ struct DBLocation {
     DBLocation() = default;
 };
 
+
+/*
+ * This base class provides basic database access functionality, and doesn't know anything about music, or about the
+ * music-specific database schema we use.
+ *
+ * This class is not intended to be used directly. See MusicDatabase instead.
+ */
+class Database {
+    protected:
+        sqlite3* cx;
+        bool opened;
+    public:
+        Database(const std::filesystem::path& file);
+        ~Database();
+        bool is_connected();
+};
+
+
+/*
+ * This class models our music database, providing methods that execute queries on the database.
+ */
 class MusicDatabaseImpl;
 class MusicDatabase : public Database {
     private:
@@ -85,9 +104,7 @@ class MusicDatabase : public Database {
         DBSong get_random_song_for_year(int year);
         DBSong get_random_song_for_location(int locationId);
 
-        std::optional<int> get_location_id(std::string name, std::optional<int> parentId);
-        std::optional<int> get_root_location_id(std::string name);
-        std::optional<int> get_child_location_id(std::string name, int parentId);
+        // A "lonely" location is a location with only one band
         std::set<int> get_lonely_location_ids();
 
         DBLocation get_location(int locationId);
