@@ -7,7 +7,7 @@
 #include <tvision/tv.h>
 
 ActionIcon::ActionIcon(const TRect& bounds, const UnicodeString& glyph): TView(bounds), iconGlyph(glyph), isEnabled(true) {
-    options = ofFirstClick | ofSelectable | ofPreProcess | ofPostProcess;
+    options |= ofFirstClick | ofSelectable | ofPreProcess | ofPostProcess;
     eventMask |= evBroadcast;
 }
 

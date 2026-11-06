@@ -5,6 +5,7 @@
 #define Uses_TButton
 #define Uses_TDialog
 #define Uses_Rect
+#define Uses_TWindow
 #include <tvision/tv.h>
 
 #include "Button.h"
@@ -13,7 +14,7 @@
 
 #include <vector>
 
-class ControlWindow : public TDialog {
+class ControlWindow : public TWindow {
     private:
         std::vector<PropertyGroup*> propertyGroups;
         ShuffleSequentialButton* shuffleButton;

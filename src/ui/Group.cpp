@@ -25,7 +25,6 @@ class SelectRequestIcon: public ActionIcon {
     public:
         SelectRequestIcon(const TRect& bounds, PropertyGroup* parent): ActionIcon(bounds, "┅"_us), parent(parent) {}
         void doAction() {
-            log() << "Select action is about to happen\n";
             parent->onSelectRequest();
         }
 };
@@ -46,6 +45,7 @@ namespace {
 
 PropertyGroup::PropertyGroup(int left, int top, int right, bool canSelect):  TGroup(TRect(left, top, right, top+1)) {
     auto w = right - left;
+    options |= ofFirstClick;
 
     auto bg = new Background(TRect(0, 0, w, 1));
     insert(bg);
