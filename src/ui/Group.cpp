@@ -69,9 +69,11 @@ void PropertyGroup::onSelectRequest() {
 }
 
 
-PropertyGroup::PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
+PropertyGroup::PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection, int toggleCommand, int selectCommand):
     TGroup(TRect(bounds.a.x, bounds.a.y, bounds.b.x, bounds.a.y+1)),
-    collection(collection) {
+    collection(collection),
+    toggleCommand(toggleCommand),
+    selectCommand(selectCommand) {
         options |= ofFirstClick;
 
         auto w = bounds.b.x - bounds.a.x;
@@ -115,6 +117,13 @@ bool PropertyGroup::isLocked() {
     return mainLabel->isLocked();
 }
 
+void PropertyGroup::onLockToggleRequest() {
+    Command::send(this, toggleCommand);
+}
+
+void PropertyGroup::onAlternateValueChosen(const PropValue& value) {
+    Command::sendWithId(this, selectCommand, value.id);
+}
 
 
 void PropertyGroup::setPotentialValues(const std::vector<PropValue>& values) {
@@ -183,9 +192,8 @@ void SelectionWindow::handleEvent(TEvent& event) {
 
 
 YearGroup::YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    PropertyGroup(bounds, collection)
+    PropertyGroup(bounds, collection, cmToggleYearLock, cmYearPlayRequest)
     {
-        // TODO: This should likely be a list of all years for the current band only!
         setPotentialValues(collection->get_all_years());
     }
 
@@ -196,20 +204,12 @@ void YearGroup::onSongChange(const SongInfo& song) {
 }
 
 void YearGroup::onModeChange(const ProviderMode& mode) {
-    setLocked(mode.major == YEAR);
-}
-
-void YearGroup::onLockToggleRequest() {
-    Command::toggle_year_lock(this);
-}
-
-void YearGroup::onAlternateValueChosen(const PropValue& value) {
-    Command::request_year(this, value.id);
+    setLocked(mode.lockType == YEAR);
 }
 
 
 LocationGroup::LocationGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    PropertyGroup(bounds, collection)
+    PropertyGroup(bounds, collection, cmToggleLocationLock, cmLocationPlayRequest)
     {}
 
 
@@ -228,7 +228,7 @@ void LocationGroup::onSongChange(const SongInfo& song) {
 
 
 void LocationGroup::onModeChange(const ProviderMode& mode) {
-    if (mode.major == LOCATION) {
+    if (mode.lockType == LOCATION) {
         enableLocking(true);
         setLocked(true);
         setValue(mode.lockItem);
@@ -237,17 +237,12 @@ void LocationGroup::onModeChange(const ProviderMode& mode) {
     }
 }
 
-void LocationGroup::onLockToggleRequest() {
-    Command::toggle_location_lock(this);
-}
-
-void LocationGroup::onAlternateValueChosen(const PropValue& value) {
-    Command::request_location(this, value.id);
-}
 
 
 AlbumGroup::AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    PropertyGroup(bounds, collection)
+    PropertyGroup(bounds, collection, cmToggleAlbumLock, cmAlbumPlayRequest),
+    toggleCommand(cmToggleAlbumLock),
+    selectCommand(cmAlbumPlayRequest)
     {}
 
 void AlbumGroup::onSongChange(const SongInfo& song) {
@@ -260,21 +255,13 @@ void AlbumGroup::onSongChange(const SongInfo& song) {
 }
 
 void AlbumGroup::onModeChange(const ProviderMode& mode) {
-    setLocked(mode.major == ALBUM);
-}
-
-void AlbumGroup::onLockToggleRequest() {
-    Command::toggle_album_lock(this);
-}
-
-void AlbumGroup::onAlternateValueChosen(const PropValue& value) {
-    Command::request_album(this, value.id);
+    setLocked(mode.lockType == ALBUM);
 }
 
 
 
 BandGroup::BandGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    PropertyGroup(bounds, collection) {
+    PropertyGroup(bounds, collection, cmToggleBandLock, cmBandPlayRequest) {
         setPotentialValues(std::vector<PropValue>());
 }
 
@@ -283,15 +270,7 @@ void BandGroup::onSongChange(const SongInfo& song) {
 }
 
 void BandGroup::onModeChange(const ProviderMode& mode) {
-    setLocked(mode.major == BAND);
-}
-
-void BandGroup::onLockToggleRequest() {
-    Command::toggle_band_lock(this);
-}
-
-void BandGroup::onAlternateValueChosen(const PropValue& value) {
-    // Not allowed
+    setLocked(mode.lockType == BAND);
 }
 
 
@@ -305,7 +284,7 @@ std::vector<PropValue> pv(const std::vector<SongInfo>& svs) {
 }
 
 SongGroup::SongGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    PropertyGroup(bounds, collection)
+    PropertyGroup(bounds, collection, cmToggleSongLock, cmSongPlayRequest)
     {}
 
 
@@ -317,13 +296,5 @@ void SongGroup::onSongChange(const SongInfo& song) {
 }
 
 void SongGroup::onModeChange(const ProviderMode& mode) {
-    setLocked(mode.major == SONG);
-}
-
-void SongGroup::onLockToggleRequest() {
-    Command::toggle_song_lock(this);
-}
-
-void SongGroup::onAlternateValueChosen(const PropValue& value) {
-    Command::request_song(this, value.id);
+    setLocked(mode.lockType == SONG);
 }

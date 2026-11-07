@@ -42,6 +42,8 @@ class PropertyGroup: public TGroup {
         ActionIcon* selectRequestIcon;
         std::vector<PropValue> potentialValues;
         std::optional<PropValue> currentValue;
+        int toggleCommand;
+        int selectCommand;
 
     protected:
         std::shared_ptr<MusicCollection> collection;
@@ -54,25 +56,25 @@ class PropertyGroup: public TGroup {
         bool isLocked();
 
     public:
-        PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+        PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection, int toggleCommand, int selectCommand);
 
         void onSelectRequest();
+        void onLockToggleRequest();
+        void onAlternateValueChosen(const PropValue& value);
 
-        virtual void onLockToggleRequest() = 0;
-        virtual void onAlternateValueChosen(const PropValue& value) = 0;
         virtual void onSongChange(const SongInfo& song) = 0;
         virtual void onModeChange(const ProviderMode& mode) = 0;
 };
 
 
 class AlbumGroup: public PropertyGroup {
+        int toggleCommand;
+        int selectCommand;
     public:
         AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
 
         void onSongChange(const SongInfo& song) override;
         void onModeChange(const ProviderMode& mode) override;
-        void onLockToggleRequest() override;
-        void onAlternateValueChosen(const PropValue& value) override;
 };
 
 class LocationGroup: public PropertyGroup {
@@ -81,8 +83,6 @@ class LocationGroup: public PropertyGroup {
 
         void onSongChange(const SongInfo& song) override;
         void onModeChange(const ProviderMode& mode) override;
-        void onLockToggleRequest() override;
-        void onAlternateValueChosen(const PropValue& value) override;
 };
 
 
@@ -92,8 +92,6 @@ class YearGroup: public PropertyGroup {
 
         void onSongChange(const SongInfo& song) override;
         void onModeChange(const ProviderMode& mode) override;
-        void onLockToggleRequest() override;
-        void onAlternateValueChosen(const PropValue& value) override;
 };
 
 class BandGroup: public PropertyGroup {
@@ -102,8 +100,6 @@ class BandGroup: public PropertyGroup {
 
         void onSongChange(const SongInfo& song) override;
         void onModeChange(const ProviderMode& mode) override;
-        void onLockToggleRequest() override;
-        void onAlternateValueChosen(const PropValue& value) override;
 };
 
 class SongGroup: public PropertyGroup {
@@ -112,6 +108,4 @@ class SongGroup: public PropertyGroup {
 
         void onSongChange(const SongInfo& song) override;
         void onModeChange(const ProviderMode& mode) override;
-        void onLockToggleRequest() override;
-        void onAlternateValueChosen(const PropValue& value) override;
 };

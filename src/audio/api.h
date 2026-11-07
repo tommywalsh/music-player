@@ -20,8 +20,8 @@
  * These types help handle such communications with other modules.
  */
 
-// The "major" mode tells what type of object we're using to generate the song sequence
-enum MajorMode {
+// This tells what type of object we're using as a basis to generate the song sequence
+enum SelectionSource {
     NONE,
     FULL,
     BAND,
@@ -32,43 +32,26 @@ enum MajorMode {
 };
 
 // Are we picking songs at random, or are we going "in order" (whatever that might mean)
-enum MinorMode {
+enum SelectionStrategy {
     SHUFFLE,
     SEQUENTIAL
 };
 
 const PropValue FULL_COLLECTION{FULL_COLLECTION_ID, "Full Collection"_us};
 
-// When another module wants to change provider settings, it passes us this structure
-struct ProviderRequest {
-    MajorMode major;
-
-    // The if of the object that the major mode uses as its basis.
-    // If unspecified, an object will be chosen based on context. (e.g. "whatever band is currently playing")
-    std::optional<int> sourceId;
-
-    // The song ID that the provider should begin with.
-    // If unspecified, a song will be chosen based on context.
-    std::optional<int> initialSongId;
-
-    ProviderRequest(MajorMode major) : major(major), sourceId(FULL_COLLECTION_ID) {}
-    ProviderRequest(MajorMode major, int sourceId) : major(major), sourceId(sourceId) {}
-    ProviderRequest(MajorMode major, int sourceId, int initialSongId) : major(major), sourceId(sourceId), initialSongId(initialSongId) {}
-};
-
 // When the provider changes, we announce the new settings using this structure
 struct ProviderMode {
-    MajorMode major;
-    MinorMode minor;
+    SelectionSource lockType;
+    SelectionStrategy strategy;
 
     // Which object are we using as a basis for song selection?
     PropValue lockItem;
 
     // Some providers can switch between shuffle and sequential, but some cannot.
-    bool canChangeMinor;
+    bool canChangeStrategy;
 
-    ProviderMode(): major(FULL), minor(SHUFFLE), canChangeMinor(false), lockItem(FULL_COLLECTION) {}
-    ProviderMode(MajorMode major, MinorMode minor, bool canChangeMinor, const PropValue& lockItem): major(major), minor(minor), canChangeMinor(canChangeMinor), lockItem(lockItem) {}
+    ProviderMode(): lockType(FULL), strategy(SHUFFLE), canChangeStrategy(false), lockItem(FULL_COLLECTION) {}
+    ProviderMode(SelectionSource lockType, SelectionStrategy strategy, bool canChangeStrategy, const PropValue& lockItem): lockType(lockType), strategy(strategy), canChangeStrategy(canChangeStrategy), lockItem(lockItem) {}
 };
 
 
@@ -109,8 +92,7 @@ class AudioController {
         // API that may be safely called from other threads
         class API {
             public:
-                virtual void switch_provider(ProviderRequest prov) = 0;
-                virtual void change_minor_mode(MinorMode) = 0;
+                virtual void toggle_selection_strategy() = 0;
 
                 virtual void play_band(int bandId) = 0;
                 virtual void play_album(int albumId) = 0;

@@ -115,19 +115,10 @@ UIApplication::UIApplication(std::shared_ptr<AudioController::API> api, std::sha
     controlWindow = new ControlWindow(r, api, collection);
     controlWindow->options |= ofTileable;
 
-    currentMode.major = FULL;
-    currentMode.minor = SHUFFLE;
+    currentMode.lockType = FULL;
+    currentMode.strategy = SHUFFLE;
 
     deskTop->insert(controlWindow);
-
-    // We use some bit trickery to force TEvent to carry two ints.
-    // We'll "hijack" a void pointer, and treat it as a 64-bit integer, into which
-    // we will stuff two 32-bit integers.
-    // If this fails, it just means we need to allocate space on the heap and put the
-    // pointer into the TEvent, and then cleanup at the right time
-    // (which is doable, but a pain)
-    static_assert(sizeof(void*) >= 8);
-
 }
 
 /**
@@ -140,16 +131,6 @@ void UIApplication::idle() {
     for (auto updateItem: updates) {
         updateItem->process(this);
     }
-}
-
-
-ProviderRequest getAlbumLockProviderForSong(void* albumAndSong) {
-    auto bitBuffer = reinterpret_cast<uint64_t>(albumAndSong);
-    uint32_t song32 = bitBuffer & 0xffffffff;
-    uint32_t album32 = (bitBuffer >> 32) & 0xffffffff;
-    int songId = song32;
-    int albumId = album32;
-    return ProviderRequest(ALBUM, albumId, songId);
 }
 
 
@@ -182,18 +163,6 @@ void UIApplication::handleEvent( TEvent& event )
 
             case cmNextSong:
                 api->next_song();
-                break;
-
-            case cmBand:
-                api->switch_provider((currentMode.major == BAND) ? FULL : BAND);
-                break;
-
-            case cmAlbum:
-                api->switch_provider((currentMode.major == ALBUM) ? FULL : ALBUM);
-                break;
-
-            case cmFull:
-                api->switch_provider(FULL);
                 break;
 
             case cmSongPlayRequest:
@@ -240,54 +209,10 @@ void UIApplication::handleEvent( TEvent& event )
                 openExplorerWindow();
                 break;
 
-            case cmYearLock:
-                if (event.message.infoLong > 0) {
-                    api->switch_provider(ProviderRequest(YEAR, event.message.infoLong));
-                } else {
-                    api->switch_provider(ProviderRequest(FULL));
-                }
-                break;
-
-            case cmSongLock:
-                if (event.message.infoLong > 0) {
-                    api->switch_provider(ProviderRequest(SONG, event.message.infoLong));
-                } else {
-                    api->switch_provider(ProviderRequest(FULL));
-                }
-                break;
-
-            case cmLocationLock:
-                if (event.message.infoLong > 0) {
-                    api->switch_provider(ProviderRequest(LOCATION, event.message.infoLong));
-                } else {
-                    api->switch_provider(ProviderRequest(FULL));
-                }
-                break;
-
-            case cmAlbumLock:
-                if (event.message.infoLong > 0) {
-                    api->switch_provider(ProviderRequest(ALBUM, event.message.infoLong));
-                } else {
-                    api->switch_provider(ProviderRequest(FULL));
-                }
-                break;
-
-            case cmBandLock:
-                if (event.message.infoLong > 0) {
-                    api->switch_provider(ProviderRequest(BAND, event.message.infoLong));
-                } else {
-                    api->switch_provider(ProviderRequest(FULL));
-                }
-                break;
-
             case cmShuffleSequential:
-                if (currentMode.canChangeMinor) {
-                    api->change_minor_mode((currentMode.minor == SEQUENTIAL) ? SHUFFLE : SEQUENTIAL);
+                if (currentMode.canChangeStrategy) {
+                    api->toggle_selection_strategy();
                 }
-                break;
-
-            case cmAlbumLockFromSong:
-                api->switch_provider(getAlbumLockProviderForSong(event.message.infoPtr));
                 break;
 
             default:

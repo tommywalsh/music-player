@@ -17,7 +17,7 @@ void ApiImpl::on_song_change(const SongInfo& songInfo) {
     log() << "Got song change: " << songInfo.song.text.to_utf8_string() << "\n";
 }
 void ApiImpl::on_mode_change(ProviderMode mode) {
-    log() << "Got mode change: " << mode.major << "\n";
+    log() << "Got mode change: " << mode.lockType << "\n";
 }
 void ApiImpl::on_play_state_change(bool isPlaying) {
     log() << "Got play state change: " << isPlaying << "\n";

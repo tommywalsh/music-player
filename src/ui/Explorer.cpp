@@ -184,15 +184,15 @@ void ExplorerImpl::onBreadcrumbNavigation() {
 
 void ExplorerImpl::onNavigationRequest(const NavigableItem& item) {
     if (item.type == SONG) {
-        Command::request_song(explorer, item.value.id);
+        Command::sendWithId(explorer, cmSongPlayRequest, item.value.id);
     } else if (item.type == YEAR) {
-        Command::request_year(explorer, item.value.id);
+        Command::sendWithId(explorer, cmYearPlayRequest, item.value.id);
     } else if (item.type == LOCATION_PLAYER) {
-        Command::request_location(explorer, item.value.id);
+        Command::sendWithId(explorer, cmLocationPlayRequest, item.value.id);
     } else if (item.type == ALBUM_PLAYER) {
-        Command::request_album(explorer, item.value.id);
+        Command::sendWithId(explorer, cmAlbumPlayRequest, item.value.id);
     } else if (item.type == BAND_PLAYER) {
-        Command::request_band(explorer, item.value.id);
+        Command::sendWithId(explorer, cmBandPlayRequest, item.value.id);
     } else {
         breadcrumbs->navigateToItem(item);
     }

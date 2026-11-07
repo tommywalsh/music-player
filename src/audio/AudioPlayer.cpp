@@ -150,62 +150,16 @@ void AudioPlayer::request_next_song() {
     next_song();
 }
 
-void AudioPlayer::request_minor_mode_change(MinorMode minorMode) {
+void AudioPlayer::request_toggle_selection_strategy() {
     std::lock_guard lock{setupTeardownMutex};
-    provider->set_minor_mode(minorMode);
-    controller->react_to_mode_change(provider->get_play_mode());
-}
-
-void AudioPlayer::request_major_mode_change(ProviderRequest request) {
-    std::lock_guard lock{setupTeardownMutex};
-    auto majorMode = request.major;
-    auto id = request.sourceId;
-    if (majorMode == BAND) {
-        provider = providerRepository.get_band_provider(currentSong.bandInfo.band.id);
-    } else if (majorMode == ALBUM) {
-
-        if (id.has_value()) {
-            provider = providerRepository.get_album_provider(*id, currentSong.song.id, request.initialSongId);
-            // Skip ahead if:
-            // - Current song has no album
-            // - Current song's album is different from lock album
-            // - Requested song exists and is not current song
-            if (   !currentSong.albumInfo.has_value()  ||
-                   currentSong.albumInfo->album.id != id ||
-                   (request.initialSongId.has_value() && (currentSong.song.id != *request.initialSongId)) ) {
-                    next_song();
-            }
-        } else if (currentSong.albumInfo) {
-            provider = providerRepository.get_album_provider(currentSong.albumInfo->album.id, currentSong.song.id, std::nullopt);
-        }
-    } else if (majorMode == YEAR) {
-        if (id) {
-            provider = providerRepository.get_year_provider(*id);
-
-            if (currentSong.year && (currentSong.year->id != *id)) {
-                next_song();
-            }
-        } else if (currentSong.year) {
-            provider = providerRepository.get_year_provider(currentSong.year->id);
-        }
-    } else if (majorMode == FULL) {
-        provider = providerRepository.get_shuffle_provider(id);
-        if (id) {
-            next_song();
-        }
-    } else if (majorMode == LOCATION && id) {
-        provider = providerRepository.get_location_provider(*id);
-    } else if (majorMode == SONG) {
-        if (id) {
-            provider = providerRepository.get_single_song_provider(*id);
-            if (currentSong.song.id != *id) {
-                next_song();
-            }
-        } else {
-            provider = providerRepository.get_single_song_provider(currentSong.song.id);
-        }
+    auto oldMode = provider->get_play_mode();
+    if (oldMode.lockType == BAND) {
+        // We only allow toggling when we're locked on a band
+        bool shouldShuffle = (oldMode.strategy != SHUFFLE);
+        provider = providerRepository.get_band_provider(oldMode.lockItem.id, shouldShuffle, currentSong.song.id);
+        provider->advance();
+        controller->react_to_mode_change(provider->get_play_mode());
     }
-    controller->react_to_mode_change(provider->get_play_mode());
 }
 
 void AudioPlayer::request_band(int bandId) {
@@ -239,16 +193,16 @@ void AudioPlayer::request_song(int songId) {
 
         auto mode = provider->get_play_mode();
         auto songInfo = collection->get_song(songId);
-        if (mode.major == BAND && mode.lockItem.id == songInfo.bandInfo.band.id) {
-            provider = providerRepository.get_band_provider(songInfo.bandInfo.band.id, (mode.minor == SHUFFLE), songInfo.song.id);
+        if (mode.lockType == BAND && mode.lockItem.id == songInfo.bandInfo.band.id) {
+            provider = providerRepository.get_band_provider(songInfo.bandInfo.band.id, (mode.strategy == SHUFFLE), songInfo.song.id);
             handledRequest = true;
-        } else if (mode.major == ALBUM && songInfo.albumInfo && mode.lockItem.id == songInfo.albumInfo->album.id) {
+        } else if (mode.lockType == ALBUM && songInfo.albumInfo && mode.lockItem.id == songInfo.albumInfo->album.id) {
             provider = providerRepository.get_album_provider(songInfo.albumInfo->album.id, songId);
             handledRequest = true;
-        } else if (mode.major == YEAR && songInfo.year && mode.lockItem.id == songInfo.year->id) {
+        } else if (mode.lockType == YEAR && songInfo.year && mode.lockItem.id == songInfo.year->id) {
             provider = providerRepository.get_year_provider(songInfo.year->id, songId);
             handledRequest = true;
-        } else if (mode.major == LOCATION) {
+        } else if (mode.lockType == LOCATION) {
             for (auto location: collection->get_locations_for_band(songInfo.bandInfo.band.id)) {
                 if (mode.lockItem.id == location.id) {
                     provider = providerRepository.get_location_provider(location.id, songId);
@@ -294,7 +248,7 @@ void AudioPlayer::request_location(int locationId) {
 
 void AudioPlayer::request_toggle_band_lock() {
     auto mode = provider->get_play_mode();
-    if (mode.major == BAND) {
+    if (mode.lockType == BAND) {
         provider = providerRepository.get_shuffle_provider();
     } else {
         provider = providerRepository.get_band_provider(currentSong.bandInfo.band.id);
@@ -304,7 +258,7 @@ void AudioPlayer::request_toggle_band_lock() {
 
 void AudioPlayer::request_toggle_album_lock() {
     auto mode = provider->get_play_mode();
-    if (mode.major == ALBUM) {
+    if (mode.lockType == ALBUM) {
         provider = providerRepository.get_shuffle_provider();
         controller->react_to_mode_change(provider->get_play_mode());
     } else if (currentSong.albumInfo) {
@@ -315,7 +269,7 @@ void AudioPlayer::request_toggle_album_lock() {
 
 void AudioPlayer::request_toggle_song_lock() {
     auto mode = provider->get_play_mode();
-    if (mode.major == SONG) {
+    if (mode.lockType == SONG) {
         provider = providerRepository.get_shuffle_provider();
     } else {
         provider = providerRepository.get_single_song_provider(currentSong.song.id);
@@ -325,7 +279,7 @@ void AudioPlayer::request_toggle_song_lock() {
 
 void AudioPlayer::request_toggle_year_lock() {
     auto mode = provider->get_play_mode();
-    if (mode.major == YEAR) {
+    if (mode.lockType == YEAR) {
         provider = providerRepository.get_shuffle_provider();
         controller->react_to_mode_change(provider->get_play_mode());
     } else if (currentSong.year) {
@@ -336,7 +290,7 @@ void AudioPlayer::request_toggle_year_lock() {
 
 void AudioPlayer::request_toggle_location_lock() {
     auto mode = provider->get_play_mode();
-    if (mode.major == LOCATION) {
+    if (mode.lockType == LOCATION) {
         provider = providerRepository.get_shuffle_provider();
         controller->react_to_mode_change(provider->get_play_mode());
     } else if (currentSong.bandInfo.primaryLocation) {
@@ -364,8 +318,8 @@ void AudioPlayer::load_and_advance_song() {
         // This provider is finished. Switch back to shuffle.
         provider = providerRepository.get_shuffle_provider(std::nullopt);
         ProviderMode newMode;
-        newMode.major = FULL;
-        newMode.minor = SHUFFLE;
+        newMode.lockType = FULL;
+        newMode.strategy = SHUFFLE;
         controller->react_to_mode_change(newMode);
     }
     g_object_set(streamerData->pipeline, "uri", currentSong.uri.to_utf8_string().c_str(), nullptr);

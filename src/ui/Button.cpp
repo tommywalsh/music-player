@@ -4,8 +4,8 @@
 namespace {
     constexpr static const char* playingString = "⏸";
     constexpr static const char* pausedString = "▶";
-    constexpr static const char* shuffleString = "⤨";
-    constexpr static const char* sequentialString = "→";
+    constexpr static const char* shuffleString = "→";
+    constexpr static const char* sequentialString = "⤨";
 }
 
 const char* displayString(bool isPlaying) {
@@ -30,8 +30,8 @@ ShuffleSequentialButton::ShuffleSequentialButton(const TRect& r) :
 }
 
 void ShuffleSequentialButton::onModeChange(const ProviderMode& mode) {
-    isShuffling = (mode.minor == SHUFFLE);
+    isShuffling = (mode.strategy == SHUFFLE);
     title = (isShuffling ? shuffleString : sequentialString);
-    setEnabled(mode.canChangeMinor);
+    setEnabled(mode.canChangeStrategy);
     drawView();
 }

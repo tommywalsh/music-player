@@ -33,7 +33,7 @@ class AudioPlayer {
 
         ProviderRepository providerRepository;
         std::shared_ptr<SongProvider> provider;
-        MajorMode currentMode;
+        SelectionSource currentMode;
 
         bool isPlaying;
 
@@ -67,8 +67,7 @@ class AudioPlayer {
         void request_location(int locationId);
         void request_toggle_play_pause();
         void request_next_song();
-        void request_major_mode_change(ProviderRequest provider);
-        void request_minor_mode_change(MinorMode mode);
+        void request_toggle_selection_strategy();
 
         // These methods may not be called directly by other threads, although they may be called
         // indirectly via a "request" function.

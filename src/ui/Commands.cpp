@@ -18,42 +18,11 @@ void putEvent(TView* view, int command, int param=0) {
     view->putEvent(event);
 }
 
-void Command::request_song(TView* view, int songId) {
-    putEvent(view, cmSongPlayRequest, songId);
+
+void Command::send(TView* view, int commandId) {
+    putEvent(view, commandId, 0);
 }
 
-void Command::request_album(TView* view, int albumId) {
-    putEvent(view, cmAlbumPlayRequest, albumId);
-}
-
-void Command::request_band(TView* view, int bandId) {
-    putEvent(view, cmBandPlayRequest, bandId);
-}
-
-void Command::request_year(TView* view, int yearId) {
-    putEvent(view, cmYearPlayRequest, yearId);
-}
-
-void Command::request_location(TView* view, int locationId) {
-    putEvent(view, cmLocationPlayRequest, locationId);
-}
-
-void Command::toggle_song_lock(TView* view) {
-    putEvent(view, cmToggleSongLock);
-}
-
-void Command::toggle_album_lock(TView* view) {
-    putEvent(view, cmToggleAlbumLock);
-}
-
-void Command::toggle_band_lock(TView* view) {
-    putEvent(view, cmToggleBandLock);
-}
-
-void Command::toggle_year_lock(TView* view) {
-    putEvent(view, cmToggleYearLock);
-}
-
-void Command::toggle_location_lock(TView* view) {
-    putEvent(view, cmToggleLocationLock);
+void Command::sendWithId(TView* view, int commandId, int valueId) {
+    putEvent(view, commandId, valueId);
 }
