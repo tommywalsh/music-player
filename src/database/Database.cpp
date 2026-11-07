@@ -56,6 +56,7 @@ class MusicDatabaseImpl {
         LonelyLocationQuery lonelyLocationQuery;
 
         AllYearQuery allYearQuery;
+        BandYearQuery bandYearQuery;
 
         std::vector<BaseQuery*> allQueries;
 
@@ -89,6 +90,7 @@ class MusicDatabaseImpl {
 
             allQueries.push_back(&lonelyLocationQuery);
             allQueries.push_back(&allYearQuery);
+            allQueries.push_back(&bandYearQuery);
 
             for (auto q: allQueries) {
                 q->prepare(cx);
@@ -198,12 +200,6 @@ std::vector<DBLocation> MusicDatabase::get_lonely_locations(int maxBandCount) {
     return impl->lonelyLocationQuery.run(1);
 }
 
-/*
-std::set<int> MusicDatabase::get_lonely_location_ids() {
-    auto ids = impl->lonelyLocationQuery.run(2);
-    return std::set<int>(ids.begin(), ids.end());
-    }*/
-
 std::vector<DBLocation> MusicDatabase::get_locations_for_band(int bandId) {
     return impl->bandLocationQuery.run(bandId);
 }
@@ -223,4 +219,8 @@ std::vector<DBLocation> MusicDatabase::get_child_locations(int parentId) {
 
 std::vector<UnicodeString> MusicDatabase::get_all_years() {
     return impl->allYearQuery.run();
+}
+
+std::vector<UnicodeString> MusicDatabase::get_years_for_band(int bandId) {
+    return impl->bandYearQuery.run(bandId);
 }

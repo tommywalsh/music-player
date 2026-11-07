@@ -1,5 +1,3 @@
-- Migrate all other usages to be either context-based or toggle, using Command::request_...() format
-
 - Give explorer some scroll bars
 
 - Investigate making focused items look just a little bit different than selected

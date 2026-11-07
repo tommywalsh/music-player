@@ -118,4 +118,5 @@ class MusicDatabase : public Database {
         std::vector<DBLocation> get_lonely_locations(int maxBandCount);
 
         std::vector<UnicodeString> get_all_years();
+        std::vector<UnicodeString> get_years_for_band(int bandId);
 };

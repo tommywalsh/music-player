@@ -192,6 +192,7 @@ YearGroup::YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> colle
 void YearGroup::onSongChange(const SongInfo& song) {
     enableLocking(song.year.has_value());
     setValue(song.year);
+    setPotentialValues(collection->get_years_for_band(song.bandInfo.band.id));
 }
 
 void YearGroup::onModeChange(const ProviderMode& mode) {

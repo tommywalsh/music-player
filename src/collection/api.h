@@ -68,6 +68,7 @@ class MusicCollection {
 
         PropValue get_year(int yearId);
         std::vector<PropValue> get_all_years();
+        std::vector<PropValue> get_years_for_band(int bandId);
 
         /*
          * The music collection will automatically initialize itself at construction.

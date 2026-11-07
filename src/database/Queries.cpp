@@ -184,21 +184,32 @@ DBVersion VersionQuery::run() {
 
 StringQuery::StringQuery(const UnicodeString& fullSql): QuerySpec(fullSql, {req(TEXT)}) {}
 
-std::vector<UnicodeString> StringQuery::run() {
-    return run_query(make_params());
+UnicodeString StringQuery::process_row(const SingleRowOutput& row) {
+    return std::any_cast<UnicodeString>(row[0]);
 }
+
 
 AllYearQuery::AllYearQuery(): StringQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year"_us) {}
 
-UnicodeString AllYearQuery::process_row(const SingleRowOutput& row) {
-    return std::any_cast<UnicodeString>(row[0]);
+std::vector<UnicodeString> AllYearQuery::run() {
+    return run_query(make_params());
 }
+
+
+BandYearQuery::BandYearQuery(): StringQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL AND bandId = ? ORDER BY year"_us) {}
+
+std::vector<UnicodeString> BandYearQuery::run(int bandId) {
+    return run_query(make_params(bandId));
+}
+
+
 
 BandPrefixQuery::BandPrefixQuery(): StringQuery("SELECT DISTINCT substr(name, 1, 1) AS prefix FROM Band ORDER BY prefix"_us) {}
 
-UnicodeString BandPrefixQuery::process_row(const SingleRowOutput& row) {
-    return std::any_cast<UnicodeString>(row[0]);
+std::vector<UnicodeString> BandPrefixQuery::run() {
+    return run_query(make_params());
 }
+
 
 
 

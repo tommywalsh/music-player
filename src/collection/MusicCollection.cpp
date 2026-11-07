@@ -26,6 +26,14 @@ std::optional<PropValue> yearPV(const std::optional<UnicodeString>& yearString) 
     }
 }
 
+std::vector<PropValue> yearPV(const std::vector<UnicodeString>& yearStrings) {
+    std::vector<PropValue> pvs;
+    for (auto yearString: yearStrings) {
+        pvs.push_back(yearPV(yearString));
+    }
+    return pvs;
+}
+
 
 
 class MusicCollectionImpl {
@@ -283,6 +291,11 @@ PropValue MusicCollection::get_year(int yearId) {
 std::vector<PropValue> MusicCollection::get_all_years() {
     return impl->years;
 }
+
+std::vector<PropValue> MusicCollection::get_years_for_band(int bandId) {
+    return yearPV(impl->db->get_years_for_band(bandId));
+}
+
 
 
 std::vector<UnicodeString> MusicCollection::get_band_prefixes() {
