@@ -29,6 +29,7 @@ class AudioPlayer {
         GStreamerItems* streamerData = nullptr;
 
         std::shared_ptr<AudioController::Impl> controller;
+        std::shared_ptr<MusicCollection> collection;
 
         ProviderRepository providerRepository;
         std::shared_ptr<SongProvider> provider;
@@ -43,8 +44,8 @@ class AudioPlayer {
         SongInfo currentSong;
 
     public:
-        AudioPlayer(std::shared_ptr<AudioController::Impl> controller, std::shared_ptr<MusicCollection> collection): controller(controller), providerRepository(collection) {
-            provider = providerRepository.get_shuffle_provider();
+        AudioPlayer(std::shared_ptr<AudioController::Impl> controller, std::shared_ptr<MusicCollection> collection): controller(controller), providerRepository(collection), collection(collection) {
+            provider = providerRepository.get_shuffle_provider(std::nullopt);
             currentMode = FULL;
         }
 
@@ -52,6 +53,18 @@ class AudioPlayer {
 
         // The "request..." methods may be called from other threads, and have concurrency protection
         void request_end_loop();
+        void request_band(int bandId);
+        void request_album(int albumId);
+        void request_song(int songId);
+        void request_year(int yearId);
+
+        void request_toggle_band_lock();
+        void request_toggle_album_lock();
+        void request_toggle_song_lock();
+        void request_toggle_year_lock();
+        void request_toggle_location_lock();
+
+        void request_location(int locationId);
         void request_toggle_play_pause();
         void request_next_song();
         void request_major_mode_change(ProviderRequest provider);

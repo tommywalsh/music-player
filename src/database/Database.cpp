@@ -31,6 +31,8 @@ class MusicDatabaseImpl {
 
         BandQuery bandQuery;
         RandomBandQuery randomBandQuery;
+        BandPrefixQuery bandPrefixQuery;
+        BandWithPrefixQuery bandWithPrefixQuery;
 
         AlbumQuery albumQuery;
         RandomAlbumQuery randomAlbumQuery;
@@ -44,9 +46,12 @@ class MusicDatabaseImpl {
         RandomSongForLocationQuery randomSongForLocationQuery;
         OrderedSongsForAlbumQuery orderedSongsForAlbumQuery;
         OrderedSongsForBandQuery orderedSongsForBandQuery;
+        LooseSongsForBandQuery looseSongsForBandQuery;
 
         LocationQuery locationQuery;
         BandLocationQuery bandLocationQuery;
+        RootLocationQuery rootLocationQuery;
+        ChildLocationQuery childLocationQuery;
 
         LonelyLocationQuery lonelyLocationQuery;
 
@@ -60,6 +65,8 @@ class MusicDatabaseImpl {
 
             allQueries.push_back(&bandQuery);
             allQueries.push_back(&randomBandQuery);
+            allQueries.push_back(&bandPrefixQuery);
+            allQueries.push_back(&bandWithPrefixQuery);
 
             allQueries.push_back(&albumQuery);
             allQueries.push_back(&randomAlbumQuery);
@@ -73,9 +80,12 @@ class MusicDatabaseImpl {
             allQueries.push_back(&randomSongForLocationQuery);
             allQueries.push_back(&orderedSongsForAlbumQuery);
             allQueries.push_back(&orderedSongsForBandQuery);
+            allQueries.push_back(&looseSongsForBandQuery);
 
             allQueries.push_back(&locationQuery);
             allQueries.push_back(&bandLocationQuery);
+            allQueries.push_back(&rootLocationQuery);
+            allQueries.push_back(&childLocationQuery);
 
             allQueries.push_back(&lonelyLocationQuery);
             allQueries.push_back(&allYearQuery);
@@ -121,6 +131,14 @@ DBBand MusicDatabase::get_band(int bandId) {
     return impl->bandQuery.run(bandId)[0];
 }
 
+std::vector<UnicodeString> MusicDatabase::get_band_prefixes() {
+    return impl->bandPrefixQuery.run();
+}
+
+std::vector<DBBand> MusicDatabase::get_bands_with_prefix(const UnicodeString& prefix) {
+    return impl->bandWithPrefixQuery.run(prefix);
+}
+
 DBAlbum MusicDatabase::get_album(int albumId) {
     return impl->albumQuery.run(albumId)[0];
 }
@@ -150,12 +168,17 @@ DBSong MusicDatabase::get_random_song_for_band(int bandId) {
     return impl->randomSongForBandQuery.run(bandId)[0];
 }
 
+std::vector<DBSong> MusicDatabase::get_loose_songs_for_band(int bandId) {
+    return impl->looseSongsForBandQuery.run(bandId);
+}
+
+
 DBSong MusicDatabase::get_random_song_for_album(int albumId) {
     return impl->randomSongForAlbumQuery.run(albumId)[0];
 }
 
-DBSong MusicDatabase::get_random_song_for_year(int year) {
-    auto yearStr = UnicodeString::from_utf8_string(std::to_string(year));
+DBSong MusicDatabase::get_random_song_for_year(int yearId) {
+    auto yearStr = UnicodeString::from_utf8_string(std::to_string(yearId));
     return impl->randomSongForYearQuery.run(yearStr)[0];
 }
 
@@ -171,10 +194,15 @@ std::vector<DBSong> MusicDatabase::get_ordered_songs_for_band(int bandId) {
     return impl->orderedSongsForBandQuery.run(bandId);
 }
 
+std::vector<DBLocation> MusicDatabase::get_lonely_locations(int maxBandCount) {
+    return impl->lonelyLocationQuery.run(1);
+}
+
+/*
 std::set<int> MusicDatabase::get_lonely_location_ids() {
     auto ids = impl->lonelyLocationQuery.run(2);
     return std::set<int>(ids.begin(), ids.end());
-}
+    }*/
 
 std::vector<DBLocation> MusicDatabase::get_locations_for_band(int bandId) {
     return impl->bandLocationQuery.run(bandId);
@@ -183,6 +211,15 @@ std::vector<DBLocation> MusicDatabase::get_locations_for_band(int bandId) {
 DBLocation MusicDatabase::get_location(int locationId) {
     return impl->locationQuery.run(locationId)[0];
 }
+
+std::vector<DBLocation> MusicDatabase::get_root_locations() {
+    return impl->rootLocationQuery.run();
+}
+
+std::vector<DBLocation> MusicDatabase::get_child_locations(int parentId) {
+    return impl->childLocationQuery.run(parentId);
+}
+
 
 std::vector<UnicodeString> MusicDatabase::get_all_years() {
     return impl->allYearQuery.run();

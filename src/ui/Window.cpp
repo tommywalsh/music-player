@@ -5,7 +5,7 @@
 #include "Group.h"
 
 ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection):
-      TWindow(r, "Music Player Of The People", 0), TWindowInit(&newFrame) {
+      TWindow(r, "Controls", wnNoNumber), TWindowInit(&newFrame) {
 
     flags &= (~wfClose);
 

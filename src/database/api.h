@@ -87,6 +87,8 @@ class MusicDatabase : public Database {
 
         DBBand get_band(int bandId);
         DBBand get_random_band();
+        std::vector<UnicodeString> get_band_prefixes();
+        std::vector<DBBand> get_bands_with_prefix(const UnicodeString& prefix);
 
         DBAlbum get_album(int albumId);
         DBAlbum get_random_album();
@@ -97,11 +99,13 @@ class MusicDatabase : public Database {
 
         DBSong get_random_song_for_band(int bandId);
         std::vector<DBSong> get_ordered_songs_for_band(int bandId);
+        std::vector<DBSong> get_loose_songs_for_band(int bandId);
 
         DBSong get_random_song_for_album(int albumId);
         std::vector<DBSong> get_ordered_songs_for_album(int albumId);
 
-        DBSong get_random_song_for_year(int year);
+
+        DBSong get_random_song_for_year(int yearId);
         DBSong get_random_song_for_location(int locationId);
 
         // A "lonely" location is a location with only one band
@@ -109,6 +113,9 @@ class MusicDatabase : public Database {
 
         DBLocation get_location(int locationId);
         std::vector<DBLocation> get_locations_for_band(int bandId);
+        std::vector<DBLocation> get_root_locations();
+        std::vector<DBLocation> get_child_locations(int parentId);
+        std::vector<DBLocation> get_lonely_locations(int maxBandCount);
 
         std::vector<UnicodeString> get_all_years();
 };

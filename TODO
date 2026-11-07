@@ -1,9 +1,10 @@
-- Can icons react to clicks BEFORE being selected?
-   - currently it takes two clicks on the first use of an icon
-   - I think this is because the first click selects, then the second actually does the action
+- Migrate all other usages to be either context-based or toggle, using Command::request_...() format
 
-- dbToInfo should be a member function on impl
-   - but maybe wait for album popup first so we know if we need to bother tracking lonely locations
+- Give explorer some scroll bars
+
+- Investigate making focused items look just a little bit different than selected
+
+- Investigate using clang?
 
 - Maybe introduce a pure virtual interface for handling song/mode/playing changes?
    - All UI components implement them, and message just gets sent everywhere?
@@ -18,5 +19,5 @@
 - Break out player and UI to separate apps? (and then have other UI apps?)
 
 
-- Go dir-by-dir and write readme, looking for cleanup/improvement opportunities
-- Add good documentation, including database schema
+- Add database schema, or reference to it
+- Add min/max constraints to schema for year

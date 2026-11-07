@@ -188,6 +188,18 @@ std::vector<UnicodeString> UnicodeString::split_on_codepoint(uint32_t codepoint)
     return allStrings;
 }
 
+UnicodeString UnicodeString::codepoint_prefix(std::size_t length) const {
+    UnicodeString prefix;
+    prefix.impl->codepoints = impl->codepoints.substr(0, length);
+    return prefix;
+}
+
+bool UnicodeString::starts_with(const UnicodeString& prefix) const {
+    return impl->codepoints.starts_with(prefix.impl->codepoints);
+}
+
+
+
 UnicodeString UnicodeString::from_utf8_uchar(const unsigned char* bytes) {
     UnicodeString str;
     decode::codepoints_from_utf8_char_ptr(str.impl->codepoints, bytes);

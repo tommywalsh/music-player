@@ -2,6 +2,7 @@
 #include "Button.h"
 #include "Commands.h"
 #include "Window.h"
+#include "Explorer.h"
 
 #include <cstring>
 #include <cassert>
@@ -74,6 +75,8 @@ class UIApplication : public TApplication
     SongInfo currentSong;
     ProviderMode currentMode;
 
+    void openExplorerWindow();
+
 public:
 
     UIApplication(std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection);
@@ -110,6 +113,7 @@ UIApplication::UIApplication(std::shared_ptr<AudioController::API> api, std::sha
     auto r = getExtent();
     r.b.y -= 2;
     controlWindow = new ControlWindow(r, api, collection);
+    controlWindow->options |= ofTileable;
 
     currentMode.major = FULL;
     currentMode.minor = SHUFFLE;
@@ -149,6 +153,16 @@ ProviderRequest getAlbumLockProviderForSong(void* albumAndSong) {
 }
 
 
+void UIApplication::openExplorerWindow() {
+    TRect r = deskTop->getExtent();
+    TView *p = validView(new Explorer(r, collection));
+    p->options |= ofTileable;
+    deskTop->insert(p);
+    deskTop->tile(r);
+
+}
+
+
 /**
  * This function is where we react to most user requests.
  * The indidual UI widget will process the user action, and figure out what the user wants,
@@ -163,7 +177,6 @@ void UIApplication::handleEvent( TEvent& event )
         switch( event.message.command )
             {
             case cmPlayPause:
-                // Dispatch the request via the audio api.  (Our UI will get updated if/when this takes effect)
                 api->toggle_play_pause();
                 break;
 
@@ -181,6 +194,50 @@ void UIApplication::handleEvent( TEvent& event )
 
             case cmFull:
                 api->switch_provider(FULL);
+                break;
+
+            case cmSongPlayRequest:
+                api->play_song(event.message.infoLong);
+                break;
+
+            case cmAlbumPlayRequest:
+                api->play_album(event.message.infoLong);
+                break;
+
+            case cmBandPlayRequest:
+                api->play_band(event.message.infoLong);
+                break;
+
+            case cmYearPlayRequest:
+                api->play_year(event.message.infoLong);
+                break;
+
+            case cmLocationPlayRequest:
+                api->play_location(event.message.infoLong);
+                break;
+
+            case cmToggleSongLock:
+                api->toggle_song_lock();
+                break;
+
+            case cmToggleAlbumLock:
+                api->toggle_album_lock();
+                break;
+
+            case cmToggleBandLock:
+                api->toggle_band_lock();
+                break;
+
+            case cmToggleYearLock:
+                api->toggle_year_lock();
+                break;
+
+            case cmToggleLocationLock:
+                api->toggle_location_lock();
+                break;
+
+            case cmExplore:
+                openExplorerWindow();
                 break;
 
             case cmYearLock:
@@ -251,10 +308,8 @@ TMenuBar* UIApplication::initMenuBar(TRect r)
       *new TSubMenu("~P~layback", kbAltP) +
         *new TMenuItem("~P~lay/Pause", cmPlayPause, cmPlayPause, hcNoContext, "") +
         *new TMenuItem("~N~ext Song", cmNextSong, cmNextSong, hcNoContext, "") +
-      *new TSubMenu("~M~ode", kbAltP) +
-        *new TMenuItem("~C~ollection", cmFull, cmFull, hcNoContext, "") +
-        *new TMenuItem("~B~and", cmBand, cmBand, hcNoContext, "") +
-        *new TMenuItem("~A~lbum", cmAlbum, cmAlbum, hcNoContext, "")
+      *new TSubMenu("~M~usic", kbAltP) +
+        *new TMenuItem("E~x~plore", cmExplore, cmExplore, hcNoContext, "")
     );
 }
 

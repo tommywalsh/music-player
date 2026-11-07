@@ -134,6 +134,13 @@ class RandomBandQuery : public BandQueryBase {
         std::vector<DBBand> run();
 };
 
+// Get a list of Bands whose sortnames begin with the given prefix
+class BandWithPrefixQuery : public BandQueryBase {
+    public:
+        BandWithPrefixQuery();
+        std::vector<DBBand> run(const UnicodeString& prefix);
+};
+
 
 
 
@@ -233,6 +240,13 @@ class OrderedSongsForBandQuery : public SongQueryBase {
         std::vector<DBSong> run(int bandId);
 };
 
+// Select Songs from a Band, which are not contained on an album
+class LooseSongsForBandQuery : public SongQueryBase {
+    public:
+        LooseSongsForBandQuery();
+        std::vector<DBSong> run(int bandId);
+};
+
 
 
 // Base class for queries that return a DBLocation
@@ -257,21 +271,46 @@ class BandLocationQuery : public LocationQueryBase {
         std::vector<DBLocation> run(int bandId);
 };
 
+// Get "root" Locations (those without a parent)
+class RootLocationQuery : public LocationQueryBase {
+    public:
+        RootLocationQuery();
+        std::vector<DBLocation> run();
+};
 
-// Get IDs of all Locations that do not meet the given minimum band count
-class LonelyLocationQuery: public QuerySpec<int> {
-    protected:
-        int process_row(const SingleRowOutput& row);
+// Get Locations under the given location
+class ChildLocationQuery : public LocationQueryBase {
+    public:
+        ChildLocationQuery();
+        std::vector<DBLocation> run(int parentId);
+};
+
+// Locations with no more than the given number of bands
+class LonelyLocationQuery : public LocationQueryBase {
     public:
         LonelyLocationQuery();
-        std::vector<int> run(int minimumBandCount);
+        std::vector<DBLocation> run(int maxBandCount);
+};
+
+
+// Base class for queries that return a string
+class StringQuery: public QuerySpec<UnicodeString> {
+    public:
+        StringQuery(const UnicodeString& fullSql);
+        std::vector<UnicodeString> run();
 };
 
 // Get all Years for which the database has music
-class AllYearQuery : public QuerySpec<UnicodeString> {
+class AllYearQuery : public StringQuery {
     protected:
         UnicodeString process_row(const SingleRowOutput& row);
     public:
         AllYearQuery();
-        std::vector<UnicodeString> run();
+};
+
+class BandPrefixQuery: public StringQuery {
+    protected:
+        UnicodeString process_row(const SingleRowOutput& row);
+    public:
+        BandPrefixQuery();
 };

@@ -1,10 +1,14 @@
 #pragma once
 
+#include "utils.h"
 #include "Appearance.h"
 
 #define Uses_TBackground
 #define Uses_TButton
+#define Uses_TEvent
 #define Uses_TFrame
+#define Uses_TKeys
+#define Uses_TListViewer
 #define Uses_TRect
 #define Uses_TScrollBar
 #include <tvision/tv.h>
@@ -40,7 +44,7 @@ class Button: public TButton {
 
 class Background: public TBackground {
     public:
-        Background(const TRect& r): TBackground(r, ' ') {}
+        Background(const TRect& r, char c = ' '): TBackground(r, c) {}
         virtual TColorAttr mapColor(uchar) noexcept {return get_appearance_for_type(NORMAL);}
 };
 
@@ -50,4 +54,20 @@ class ScrollBar : public TScrollBar {
     public:
         ScrollBar(const TRect& r);
         virtual TColorAttr mapColor(uchar) noexcept;
+};
+
+class ListViewer: public TListViewer {
+    public:
+        ListViewer(const TRect& r, TScrollBar* vsb);
+
+        TColorAttr mapColor(uchar) noexcept final;
+        void focusItem(short item) final;
+        void getText(char* dest, short item, short maxChars) final;
+        void handleEvent(TEvent& event) final;
+
+
+        virtual UnicodeString getItemDisplayText(int itemNumber) = 0;
+        virtual void onItemHighlighted(int itemIndex) {}
+        virtual void onItemChosen() {}
+        virtual bool onCancel() {return false;}
 };

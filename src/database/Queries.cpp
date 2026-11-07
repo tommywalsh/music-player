@@ -70,6 +70,11 @@ InputParameterPack make_params(T1 p1) {
     return InputParameterPack{make_param(p1)};
 }
 
+template <typename T1, typename T2>
+InputParameterPack make_params(T1 p1, T2 p2) {
+    return InputParameterPack{make_param(p1), make_param(p2)};
+}
+
 void bind_param(sqlite3_stmt* stmt, int position, const TypeAndValue& param) {
     if (param.type == INT) {
         sqlite3_bind_int(stmt, position, std::any_cast<int>(param.value));
@@ -177,18 +182,26 @@ DBVersion VersionQuery::run() {
 
 
 
+StringQuery::StringQuery(const UnicodeString& fullSql): QuerySpec(fullSql, {req(TEXT)}) {}
 
-AllYearQuery::AllYearQuery(): QuerySpec("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year"_us,
-    {req(TEXT)}) {}
+std::vector<UnicodeString> StringQuery::run() {
+    return run_query(make_params());
+}
+
+AllYearQuery::AllYearQuery(): StringQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year"_us) {}
 
 UnicodeString AllYearQuery::process_row(const SingleRowOutput& row) {
     return std::any_cast<UnicodeString>(row[0]);
 }
 
-std::vector<UnicodeString> AllYearQuery::run() {
-    auto params = make_params();
-    return run_query(params);
+BandPrefixQuery::BandPrefixQuery(): StringQuery("SELECT DISTINCT substr(name, 1, 1) AS prefix FROM Band ORDER BY prefix"_us) {}
+
+UnicodeString BandPrefixQuery::process_row(const SingleRowOutput& row) {
+    return std::any_cast<UnicodeString>(row[0]);
 }
+
+
+
 
 namespace {
     const auto BASE_BAND_SELECT = "SELECT id, name, sortName FROM Band "_us;
@@ -220,6 +233,15 @@ RandomBandQuery::RandomBandQuery(): BandQueryBase("ORDER BY random()"_us) {}
 std::vector<DBBand> RandomBandQuery::run() {
     return run_query(make_params());
 }
+
+BandWithPrefixQuery::BandWithPrefixQuery(): BandQueryBase("WHERE substr(sortName, 1, ?) == ? ORDER BY sortName"_us) {}
+
+std::vector<DBBand> BandWithPrefixQuery::run(const UnicodeString& prefix) {
+    // SQLite wants the length in CODEPOINTS (not bytes or glyphs)
+    auto prefixLength = prefix.codepoint_length();
+    return run_query(make_params(prefixLength, prefix));
+}
+
 
 
 
@@ -323,7 +345,11 @@ std::vector<DBSong> OrderedSongsForBandQuery::run(int bandId) {
     return run_query(make_params(bandId));
 }
 
+LooseSongsForBandQuery::LooseSongsForBandQuery(): SongQueryBase("WHERE bandId = ? AND albumId IS NULL ORDER BY year, yearOrdinal, trackIndex"_us) {}
 
+std::vector<DBSong> LooseSongsForBandQuery::run(int bandId) {
+    return run_query(make_params(bandId));
+}
 
 
 
@@ -352,17 +378,22 @@ std::vector<DBLocation> BandLocationQuery::run(int bandId) {
     return run_query(make_params(bandId));
 }
 
+RootLocationQuery::RootLocationQuery(): LocationQueryBase("WHERE Location.parentId IS NULL ORDER BY name"_us) {}
 
-
-
-
-LonelyLocationQuery::LonelyLocationQuery(): QuerySpec("SELECT locationId FROM BandLocation GROUP BY locationId HAVING count(*) < ?"_us,
-    {req(INT)}){}
-
-int LonelyLocationQuery::process_row(const SingleRowOutput& row) {
-    return std::any_cast<int>(row[0]);
+std::vector<DBLocation> RootLocationQuery::run() {
+    return run_query(make_params());
 }
 
-std::vector<int> LonelyLocationQuery::run(int minimumBandCount) {
-    return run_query(make_params(minimumBandCount));
+ChildLocationQuery::ChildLocationQuery(): LocationQueryBase("WHERE Location.parentId = ? ORDER BY name"_us) {}
+
+std::vector<DBLocation> ChildLocationQuery::run(int parentId) {
+    return run_query(make_params(parentId));
+}
+
+LonelyLocationQuery::LonelyLocationQuery():
+    LocationQueryBase("WHERE Location.id IN (SELECT locationId FROM BandLocation GROUP BY locationId HAVING count(*) <= ?)"_us)
+{}
+
+std::vector<DBLocation> LonelyLocationQuery::run(int maxBandCount) {
+    return run_query(make_params(maxBandCount));
 }

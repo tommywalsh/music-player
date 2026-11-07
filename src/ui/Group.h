@@ -35,103 +35,83 @@
  */
 
 
-// This is a generic base class defining the basic behavior
 class PropertyGroup: public TGroup {
     private:
-        TextIndicator* mainText;
-        ActionIcon* lockRequest;
-        ActionIcon* selectRequest;
+        TextIndicator* mainLabel;
+        ActionIcon* lockIcon;
+        ActionIcon* selectRequestIcon;
+        std::vector<PropValue> potentialValues;
+        std::optional<PropValue> currentValue;
 
     protected:
-        void setLocked(bool shouldLock);
-        void enableLocking(bool shouldEnable);
+        std::shared_ptr<MusicCollection> collection;
+
+        void setValue(const std::optional<PropValue> value);
+        void setPotentialValues(const std::vector<PropValue>& values);
+
+        void enableLocking(bool canLock);
+        void setLocked(bool isLocked);
         bool isLocked();
 
-        void enableSelection(bool shouldEnable);
-
-        void setText(const UnicodeString& text);
-
     public:
-        PropertyGroup(int left, int top, int right, bool canSelect);
+        PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
 
-        virtual void onSelectRequest();
-        virtual TEvent getEventForSelectedItem(const PropValue& item) = 0;
+        void onSelectRequest();
 
         virtual void onLockToggleRequest() = 0;
-        virtual TWindow* newSelectionWindow(const TRect& bounds) = 0;
+        virtual void onAlternateValueChosen(const PropValue& value) = 0;
         virtual void onSongChange(const SongInfo& song) = 0;
         virtual void onModeChange(const ProviderMode& mode) = 0;
 };
 
 
-/*
- * A simple property group can be used directly for properties where:
- *    - The property is expressable as a PropValue
- *    - The provider can lock/unlock on the property using a simple toggle command
- *    - A small list of alternative values can be directly substituted
- */
-class SimplePropertyGroup: public PropertyGroup {
-    private:
-        int command;
-    protected:
-        std::vector<PropValue> potentialValues;
-        std::optional<PropValue> currentValue;
-    public:
-        SimplePropertyGroup(const TRect& bounds, int command);
-        void setValue(const std::optional<PropValue> value);
-        TWindow* newSelectionWindow(const TRect& bounds);
-        void onLockToggleRequest();
-        virtual TEvent getEventForSelectedItem(const PropValue& item);
-
-        virtual std::vector<PropValue> getPotentialValues() = 0;
-};
-
-
-class AlbumGroup: public SimplePropertyGroup {
-    std::shared_ptr<MusicCollection> collection;
-    int currentBand;
+class AlbumGroup: public PropertyGroup {
     public:
         AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
-        std::vector<PropValue> getPotentialValues();
-        void onSongChange(const SongInfo& song);
-        void onModeChange(const ProviderMode& mode);
+
+        void onSongChange(const SongInfo& song) override;
+        void onModeChange(const ProviderMode& mode) override;
+        void onLockToggleRequest() override;
+        void onAlternateValueChosen(const PropValue& value) override;
 };
 
-class LocationGroup: public SimplePropertyGroup {
-    std::shared_ptr<MusicCollection> collection;
-    int currentBand;
+class LocationGroup: public PropertyGroup {
     public:
         LocationGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
-        std::vector<PropValue> getPotentialValues();
-        void onSongChange(const SongInfo& song);
-        void onModeChange(const ProviderMode& mode);
+
+        void onSongChange(const SongInfo& song) override;
+        void onModeChange(const ProviderMode& mode) override;
+        void onLockToggleRequest() override;
+        void onAlternateValueChosen(const PropValue& value) override;
 };
 
-class YearGroup: public SimplePropertyGroup {
-    std::shared_ptr<MusicCollection> collection;
+
+class YearGroup: public PropertyGroup {
     public:
         YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
-        std::vector<PropValue> getPotentialValues();
-        void onSongChange(const SongInfo& song);
-        void onModeChange(const ProviderMode& mode);
+
+        void onSongChange(const SongInfo& song) override;
+        void onModeChange(const ProviderMode& mode) override;
+        void onLockToggleRequest() override;
+        void onAlternateValueChosen(const PropValue& value) override;
 };
 
-class BandGroup: public SimplePropertyGroup {
-    std::shared_ptr<MusicCollection> collection;
+class BandGroup: public PropertyGroup {
     public:
         BandGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
-        std::vector<PropValue> getPotentialValues();
-        void onSongChange(const SongInfo& song);
-        void onModeChange(const ProviderMode& mode);
+
+        void onSongChange(const SongInfo& song) override;
+        void onModeChange(const ProviderMode& mode) override;
+        void onLockToggleRequest() override;
+        void onAlternateValueChosen(const PropValue& value) override;
 };
 
-class SongGroup: public SimplePropertyGroup {
-    std::shared_ptr<MusicCollection> collection;
-    std::optional<int> currentAlbum;
+class SongGroup: public PropertyGroup {
     public:
         SongGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
-        std::vector<PropValue> getPotentialValues();
-        TEvent getEventForSelectedItem(const PropValue& item);
-        void onSongChange(const SongInfo& song);
-        void onModeChange(const ProviderMode& mode);
+
+        void onSongChange(const SongInfo& song) override;
+        void onModeChange(const ProviderMode& mode) override;
+        void onLockToggleRequest() override;
+        void onAlternateValueChosen(const PropValue& value) override;
 };

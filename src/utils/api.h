@@ -124,6 +124,10 @@ class UnicodeString {
 
         std::vector<UnicodeString> split_on_codepoint(uint32_t codepoint);
 
+        // Returns first N codepoints of the string
+        UnicodeString codepoint_prefix(std::size_t length) const;
+        bool starts_with(const UnicodeString& prefix) const;
+
         bool operator == (const UnicodeString& other) const;
         bool operator < (const UnicodeString& other) const;
 

@@ -3,7 +3,6 @@
 #include "audio.h"
 
 #define Uses_TButton
-#define Uses_TDialog
 #define Uses_Rect
 #define Uses_TWindow
 #include <tvision/tv.h>
@@ -16,6 +15,7 @@
 
 class ControlWindow : public TWindow {
     private:
+        // std::vector<PropertyGroup*> propertyGroups;
         std::vector<PropertyGroup*> propertyGroups;
         ShuffleSequentialButton* shuffleButton;
     public:

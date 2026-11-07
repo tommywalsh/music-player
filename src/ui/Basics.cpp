@@ -62,3 +62,49 @@ TColorAttr ScrollBar::mapColor(uchar styleNum) noexcept {
         return get_appearance_for_type(NORMAL);
     }
 }
+
+
+
+ListViewer::ListViewer(const TRect& r, TScrollBar* vsb): TListViewer(r, 1, nullptr, vsb) {}
+
+TColorAttr ListViewer::mapColor(uchar styleNum) noexcept {
+    // TV documentation describes TListViewer color/attr numbers as:
+    // 1: Active, 2: inactive, 3: focused, 4: selected, 5: Divider
+    switch (styleNum) {
+        case 1:
+        case 2:
+        case 5:
+            return get_appearance_for_type(NORMAL);
+        case 3:
+        case 4:
+            return get_appearance_for_type(SELECTED);
+    }
+    return TColorAttr();
+}
+
+void ListViewer::focusItem(short item) {
+    TListViewer::focusItem(item);
+    onItemHighlighted(item);
+}
+
+void ListViewer::getText(char* dest, short item, short maxChars) {
+    auto displayText = getItemDisplayText(item);
+    strncpy(dest, displayText.to_utf8_string().c_str(), maxChars);
+}
+
+void ListViewer::handleEvent(TEvent& event) {
+    if((event.what == evMouseDown && (event.mouse.eventFlags & meDoubleClick)) ||
+       (event.what == evKeyDown && event.keyDown.keyCode == kbEnter)) {
+            onItemChosen();
+    } else if((event.what == evKeyDown && event.keyDown.keyCode == kbEsc) ||
+              (event.what == evCommand && event.message.command == cmCancel)) {
+            bool shouldCancel = onCancel();
+            if (shouldCancel) {
+                clearEvent( event );
+            } else {
+                TListViewer::handleEvent(event);
+            }
+    } else {
+        TListViewer::handleEvent(event);
+    }
+}

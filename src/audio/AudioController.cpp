@@ -27,6 +27,16 @@
 
 enum AudioControllerCommandType {
     QUIT,
+    PLAY_BAND,
+    PLAY_ALBUM,
+    PLAY_SONG,
+    PLAY_YEAR,
+    PLAY_LOCATION,
+    TOGGLE_BAND,
+    TOGGLE_ALBUM,
+    TOGGLE_SONG,
+    TOGGLE_YEAR,
+    TOGGLE_LOCATION,
     TOGGLE_PLAY_PAUSE,
     NEXT_SONG,
     CHANGE_MODE,
@@ -49,6 +59,46 @@ class AcApiImpl : public AudioController::API {
     public:
         AcApiImpl(std::shared_ptr<ConcurrentQueue> sharedQueue, std::shared_ptr<SharedStorage<AudioStatus>> sharedStatus):
             queue(sharedQueue), status(sharedStatus) {}
+
+        void play_band(int bandId) {
+            queue->push(GenericMessage(PLAY_BAND, bandId));
+        }
+
+        void play_album(int albumId) {
+            queue->push(GenericMessage(PLAY_ALBUM, albumId));
+        }
+
+        void play_song(int songId) {
+            queue->push(GenericMessage(PLAY_SONG, songId));
+        }
+
+        void play_year(int yearId) {
+            queue->push(GenericMessage(PLAY_YEAR, yearId));
+        }
+
+        void play_location(int locationId) {
+            queue->push(GenericMessage(PLAY_LOCATION, locationId));
+        }
+
+        void toggle_band_lock() {
+            queue->push(GenericMessage(TOGGLE_BAND));
+        }
+
+        void toggle_album_lock() {
+            queue->push(GenericMessage(TOGGLE_ALBUM));
+        }
+
+        void toggle_song_lock() {
+            queue->push(GenericMessage(TOGGLE_SONG));
+        }
+
+        void toggle_year_lock() {
+            queue->push(GenericMessage(TOGGLE_YEAR));
+        }
+
+        void toggle_location_lock() {
+            queue->push(GenericMessage(TOGGLE_LOCATION));
+        }
 
         void switch_provider(ProviderRequest provider) {
             queue->push(GenericMessage(CHANGE_MODE, provider));
@@ -106,9 +156,39 @@ void AudioController::main_loop(std::shared_ptr<MusicCollection> collection) {
                 player.request_end_loop();
                 playerThread.join();
                 return;
+            case PLAY_BAND:
+                player.request_band(std::any_cast<int>(command.payload));
+                break;
+            case PLAY_ALBUM:
+                player.request_album(std::any_cast<int>(command.payload));
+                break;
+            case PLAY_SONG:
+                player.request_song(std::any_cast<int>(command.payload));
+                break;
+            case PLAY_YEAR:
+                player.request_year(std::any_cast<int>(command.payload));
+                break;
+            case PLAY_LOCATION:
+                player.request_location(std::any_cast<int>(command.payload));
+                break;
+            case TOGGLE_BAND:
+                player.request_toggle_band_lock();
+                break;
+            case TOGGLE_ALBUM:
+                player.request_toggle_album_lock();
+                break;
+            case TOGGLE_SONG:
+                player.request_toggle_song_lock();
+                break;
+            case TOGGLE_YEAR:
+                player.request_toggle_year_lock();
+                break;
+            case TOGGLE_LOCATION:
+                player.request_toggle_location_lock();
+                break;
             case TOGGLE_PLAY_PAUSE:
                 player.request_toggle_play_pause();
-            break;
+                break;
             case NEXT_SONG:
                 player.request_next_song();
                 break;

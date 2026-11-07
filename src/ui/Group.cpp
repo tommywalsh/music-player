@@ -39,149 +39,92 @@ class PropertyLockIcon: public ActionIcon {
 };
 
 
-namespace {
-    auto UNKNOWN_LOCATION = "<unknown location>"_us;
-}
+class SelectionListViewer: public ListViewer {
+    std::vector<PropValue> values;
+    PropertyGroup* group;
 
-PropertyGroup::PropertyGroup(int left, int top, int right, bool canSelect):  TGroup(TRect(left, top, right, top+1)) {
-    auto w = right - left;
-    options |= ofFirstClick;
+    public:
+        SelectionListViewer(const TRect& r, std::vector<PropValue> potentialValues, std::optional<PropValue> currentValue, TScrollBar* vsb, PropertyGroup* group);
 
-    auto bg = new Background(TRect(0, 0, w, 1));
-    insert(bg);
+        UnicodeString getItemDisplayText(int itemNumber) override;
+        virtual void onItemChosen() override;
+        virtual bool onCancel() override;
+};
 
-    auto mainTextExt = TRect(3, 0, w-4, 1);
-    mainText = new TextIndicator(mainTextExt, ""_us);
-    mainText->growMode = gfGrowHiX;
-    insert(mainText);
+class SelectionWindow: public TWindow {
+    public:
+        SelectionWindow(const TRect& bounds, const std::vector<PropValue>& potentialValues, std::optional<PropValue> currentValue, PropertyGroup* group);
+        void handleEvent(TEvent& event);
+};
 
-    auto lockExt = TRect(0, 0, 2, 1);
-    lockRequest = new PropertyLockIcon(lockExt, this);
-    insert(lockRequest);
-
-    if (canSelect) {
-        auto srExt = TRect(w-3, 0, w-1, 1);
-        selectRequest = new SelectRequestIcon(srExt, this);
-        selectRequest->growMode = gfGrowLoX | gfGrowHiX;
-        insert(selectRequest);
-    }
-}
 
 void PropertyGroup::onSelectRequest() {
     auto ext = getBounds();
-    TRect r(ext.a.x+3, ext.a.y, ext.b.x-4, ext.a.y+9); // TODO: Why 9?
-    auto popup = newSelectionWindow(r);
+    TRect r(ext.a.x+3, ext.a.y, ext.b.x-4, ext.a.y+9);
+    auto popup = new SelectionWindow(r, potentialValues, currentValue, this);
     if (popup) {
         owner->execView(popup);
         destroy(popup);
     }
 }
 
-void PropertyGroup::setLocked(bool shouldLock) {
-    mainText->setLocked(shouldLock);
+
+PropertyGroup::PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
+    TGroup(TRect(bounds.a.x, bounds.a.y, bounds.b.x, bounds.a.y+1)),
+    collection(collection) {
+        options |= ofFirstClick;
+
+        auto w = bounds.b.x - bounds.a.x;
+
+        auto bg = new Background(TRect(0, 0, w, 1));
+        insert(bg);
+
+        auto mainLabelExt = TRect(3, 0, w-4, 1);
+        mainLabel = new TextIndicator(mainLabelExt, ""_us);
+        mainLabel->growMode = gfGrowHiX;
+        insert(mainLabel);
+
+        auto lockExt = TRect(0, 0, 2, 1);
+        lockIcon = new PropertyLockIcon(lockExt, this);
+        lockIcon->enable(false);
+        insert(lockIcon);
+
+        auto srExt = TRect(w-3, 0, w-1, 1);
+        selectRequestIcon = new SelectRequestIcon(srExt, this);
+        selectRequestIcon->growMode = gfGrowLoX | gfGrowHiX;
+        selectRequestIcon->enable(false);
+        insert(selectRequestIcon);
 }
 
-void PropertyGroup::enableLocking(bool shouldEnable) {
-    lockRequest->enable(shouldEnable);
-}
-
-void PropertyGroup::enableSelection(bool shouldEnable) {
-    if (selectRequest) {
-        selectRequest->enable(shouldEnable);
-    }
-}
-
-
-bool PropertyGroup::isLocked() {
-    return mainText->isLocked();
-}
-
-void PropertyGroup::setText(const UnicodeString& text) {
-    mainText->setText(text);
-}
-
-class SelectionListViewer: public TListViewer {
-    int command;
-    std::vector<PropValue> values;
-    PropertyGroup* group;
-    protected:
-        virtual TEvent generateEventForSelection(const PropValue& selectedValue);
-
-    public:
-        SelectionListViewer(const TRect& r, std::vector<PropValue> potentialValues, std::optional<PropValue> currentValue, int commandId, TScrollBar* hsb, TScrollBar* vsb, PropertyGroup* group);
-        void getText(char* dest, short item, short maxChars);
-        void handleEvent(TEvent& event);
-        virtual TColorAttr mapColor( uchar ) noexcept;
-};
-
-class SelectionWindow: public TWindow {
-    public:
-        SelectionWindow(const TRect& bounds, const std::vector<PropValue>& potentialValues, std::optional<PropValue> currentValue, int commandId, PropertyGroup* group);
-        void handleEvent(TEvent& event);
-};
-
-
-SimplePropertyGroup::SimplePropertyGroup(const TRect& bounds, int commandId):
-    PropertyGroup(bounds.a.x, bounds.a.y, bounds.b.x, true),
-    command(commandId) {
-        enableLocking(false);
-        enableSelection(false);
-}
-
-void SimplePropertyGroup::setValue(const std::optional<PropValue> value) {
+void PropertyGroup::setValue(const std::optional<PropValue> value) {
     currentValue = value;
-
-    if (value) {
-        setText(value->text);
-    } else {
-        setText(""_us);
-    }
-
-
-    potentialValues = getPotentialValues();
-    enableSelection(potentialValues.size() > 1);
-
-    enableLocking(currentValue.has_value());
+    mainLabel->setText((value) ? (value->text) : (""_us));
+    lockIcon->enable(currentValue.has_value());
     drawView();
 }
 
-TWindow* SimplePropertyGroup::newSelectionWindow(const TRect& r) {
-    return new SelectionWindow(r, potentialValues, currentValue, command, this);
+void PropertyGroup::setLocked(bool isLocked) {
+    mainLabel->setLocked(isLocked);
 }
 
-TEvent _ev(int commandId, int valueId) {
-    TEvent e;
-    e.what = evCommand;
-    e.message.command = commandId;
-    e.message.infoLong = valueId;
-    return e;
+void PropertyGroup::enableLocking(bool canLock) {
+    lockIcon->enable(canLock);
 }
 
-TEvent SimplePropertyGroup::getEventForSelectedItem(const PropValue& item) {
-    return _ev(command, item.id);
+bool PropertyGroup::isLocked() {
+    return mainLabel->isLocked();
 }
 
 
 
-void SimplePropertyGroup::onLockToggleRequest() {
-    int valueId = 0;
-    if (!isLocked()) {
-        if (currentValue) {
-            valueId = currentValue->id;
-        }
-    }
-    auto e = _ev(command, valueId);
-    putEvent(e);
+void PropertyGroup::setPotentialValues(const std::vector<PropValue>& values) {
+    potentialValues = values;
+    selectRequestIcon->enable(potentialValues.size() > 1);
+    drawView();
 }
 
-TEvent SelectionListViewer::generateEventForSelection(const PropValue& selectedValue) {
-    return _ev(command, selectedValue.id);
-}
-
-
-SelectionListViewer::SelectionListViewer(const TRect& r, std::vector<PropValue> potentialValues, std::optional<PropValue> currentValue, int commandId, TScrollBar* hsb, TScrollBar* vsb, PropertyGroup* group) :
-    TListViewer(r, 1, hsb, vsb),
-    command(commandId),
+SelectionListViewer::SelectionListViewer(const TRect& r, std::vector<PropValue> potentialValues, std::optional<PropValue> currentValue, TScrollBar* vsb, PropertyGroup* group) :
+    ListViewer(r, vsb),
     group(group),
     values(potentialValues) {
         setRange(values.size());
@@ -197,43 +140,21 @@ SelectionListViewer::SelectionListViewer(const TRect& r, std::vector<PropValue> 
     }
 }
 
-void SelectionListViewer::getText(char* dest, short item, short maxChars) {
-    strncpy(dest, values[item].text.to_utf8_string().c_str(), maxChars);
+UnicodeString SelectionListViewer::getItemDisplayText(int itemNumber) {
+    return values[itemNumber].text;
 }
 
-void SelectionListViewer::handleEvent(TEvent& event) {
-    if((event.what == evMouseDown && (event.mouse.eventFlags & meDoubleClick)) ||
-        (event.what == evKeyDown && event.keyDown.keyCode == kbEnter)) {
-            auto event = group->getEventForSelectedItem(values[focused]);
-            putEvent(event);
-            endModal( cmOK );
-            clearEvent( event );
-    } else if((event.what == evKeyDown && event.keyDown.keyCode == kbEsc) ||
-                (event.what == evCommand && event.message.command == cmCancel)) {
-        endModal( cmCancel );
-        clearEvent( event );
-    } else {
-        TListViewer::handleEvent(event);
-    }
+void SelectionListViewer::onItemChosen() {
+    group->onAlternateValueChosen(values[focused]);
+    endModal( cmOK );
 }
 
-TColorAttr SelectionListViewer::mapColor(uchar styleNum) noexcept {
-    // TV documentation describes TListViewer color/attr numbers as:
-    // 1: Active, 2: inactive, 3: focused, 4: selected, 5: Divider
-    switch (styleNum) {
-        case 1:
-        case 2:
-        case 5:
-            return get_appearance_for_type(NORMAL);
-        case 3:
-        case 4:
-            return get_appearance_for_type(SELECTED);
-    }
-    return TColorAttr();
+bool SelectionListViewer::onCancel() {
+    endModal( cmCancel );
+    return true;
 }
 
-
-SelectionWindow::SelectionWindow(const TRect& bounds, const std::vector<PropValue>& potentialValues, std::optional<PropValue> currentValue, int commandId, PropertyGroup* group) :
+SelectionWindow::SelectionWindow(const TRect& bounds, const std::vector<PropValue>& potentialValues, std::optional<PropValue> currentValue, PropertyGroup* group) :
     TWindowInit(&newFrame),
     TWindow(bounds, 0, wnNoNumber)
 {
@@ -245,7 +166,7 @@ SelectionWindow::SelectionWindow(const TRect& bounds, const std::vector<PropValu
     insert(vsb);
 
     ext.grow(-1, -1);
-    auto listViewer = new SelectionListViewer(ext, potentialValues, currentValue, commandId, nullptr, vsb, group);
+    auto listViewer = new SelectionListViewer(ext, potentialValues, currentValue, vsb, group);
     insert(listViewer);
 }
 
@@ -260,22 +181,13 @@ void SelectionWindow::handleEvent(TEvent& event) {
     }
 }
 
-YearGroup::YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    SimplePropertyGroup(bounds, cmYearLock),
-    collection(collection)
-    {
-        enableSelection(true);
-    }
 
-std::vector<PropValue> YearGroup::getPotentialValues() {
-    static auto yearStrings = collection->get_all_years();
-    std::vector<PropValue> values;
-    for (auto yearString: yearStrings) {
-        auto yearInt = std::stoi(yearString.to_utf8_string());
-        values.push_back(PropValue(yearInt, yearString));
+YearGroup::YearGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
+    PropertyGroup(bounds, collection)
+    {
+        // TODO: This should likely be a list of all years for the current band only!
+        setPotentialValues(collection->get_all_years());
     }
-    return values;
-}
 
 void YearGroup::onSongChange(const SongInfo& song) {
     enableLocking(song.year.has_value());
@@ -286,75 +198,83 @@ void YearGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == YEAR);
 }
 
+void YearGroup::onLockToggleRequest() {
+    Command::toggle_year_lock(this);
+}
+
+void YearGroup::onAlternateValueChosen(const PropValue& value) {
+    Command::request_year(this, value.id);
+}
+
 
 LocationGroup::LocationGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    SimplePropertyGroup(bounds, cmLocationLock),
-    collection(collection)
+    PropertyGroup(bounds, collection)
     {}
 
 
-std::vector<PropValue> LocationGroup::getPotentialValues() {
-    std::vector<PropValue> values;
-    for (auto loc: collection->get_locations_for_band(currentBand)) {
-        values.push_back(loc);
-    }
-    return values;
-}
-
 void LocationGroup::onSongChange(const SongInfo& song) {
-    currentBand = song.bandInfo.band.id;
     if (!isLocked()) {
         if (song.bandInfo.primaryLocation) {
             setValue(*song.bandInfo.primaryLocation);
             enableLocking(true);
         } else {
-            setValue(std::optional<PropValue>());
+            setValue(std::nullopt);
             enableLocking(false);
         }
     }
+    setPotentialValues(collection->get_locations_for_band(song.bandInfo.band.id));
 }
+
 
 void LocationGroup::onModeChange(const ProviderMode& mode) {
     if (mode.major == LOCATION) {
+        enableLocking(true);
         setLocked(true);
         setValue(mode.lockItem);
-        enableLocking(true);
     } else {
         setLocked(false);
     }
 }
 
-AlbumGroup::AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    SimplePropertyGroup(bounds, cmAlbumLock),
-    collection(collection)
-    {}
-
-std::vector<PropValue> AlbumGroup::getPotentialValues() {
-    return collection->get_albums_for_band(currentBand);
+void LocationGroup::onLockToggleRequest() {
+    Command::toggle_location_lock(this);
 }
 
+void LocationGroup::onAlternateValueChosen(const PropValue& value) {
+    Command::request_location(this, value.id);
+}
+
+
+AlbumGroup::AlbumGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
+    PropertyGroup(bounds, collection)
+    {}
+
 void AlbumGroup::onSongChange(const SongInfo& song) {
-    currentBand = song.bandInfo.band.id;
     if (song.albumInfo) {
         setValue(song.albumInfo->album);
     } else {
-        setValue(std::optional<PropValue>());
+        setValue(std::nullopt);
     }
+    setPotentialValues(collection->get_albums_for_band(song.bandInfo.band.id));
 }
 
 void AlbumGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == ALBUM);
 }
 
-BandGroup::BandGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    SimplePropertyGroup(bounds, cmBandLock),
-    collection(collection)
-    {
-        enableSelection(false);
-    }
+void AlbumGroup::onLockToggleRequest() {
+    Command::toggle_album_lock(this);
+}
 
-std::vector<PropValue> BandGroup::getPotentialValues() {
-    return std::vector<PropValue>();
+void AlbumGroup::onAlternateValueChosen(const PropValue& value) {
+    Command::request_album(this, value.id);
+}
+
+
+
+BandGroup::BandGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
+    PropertyGroup(bounds, collection) {
+        setPotentialValues(std::vector<PropValue>());
 }
 
 void BandGroup::onSongChange(const SongInfo& song) {
@@ -365,8 +285,16 @@ void BandGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == BAND);
 }
 
+void BandGroup::onLockToggleRequest() {
+    Command::toggle_band_lock(this);
+}
 
-// Can be templatized?
+void BandGroup::onAlternateValueChosen(const PropValue& value) {
+    // Not allowed
+}
+
+
+// Can be latized?
 std::vector<PropValue> pv(const std::vector<SongInfo>& svs) {
     std::vector<PropValue> values;
     for (auto sv: svs) {
@@ -376,44 +304,25 @@ std::vector<PropValue> pv(const std::vector<SongInfo>& svs) {
 }
 
 SongGroup::SongGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
-    SimplePropertyGroup(bounds, cmSongLock),
-    collection(collection)
+    PropertyGroup(bounds, collection)
     {}
-
-std::vector<PropValue> SongGroup::getPotentialValues() {
-    if (currentAlbum) {
-        return pv(collection->get_ordered_songs_for_album(*currentAlbum));
-    } else {
-        return std::vector<PropValue>();
-    }
-}
-
-TEvent SongGroup::getEventForSelectedItem(const PropValue& item) {
-
-    TEvent e;
-    e.what = evCommand;
-    e.message.command = currentAlbum ? cmAlbumLockFromSong : cmDoNothing;
-
-    if (currentAlbum) {
-        // Some trickery to force two IDs into a single TEvent by hihacking a void pointer
-        int songId = item.id;
-        assert(songId >=0 && songId <= 0xffffffff);
-        assert(*currentAlbum >=0 && songId <= 0xffffffff);
-        auto album64 = static_cast<uint64_t>(*currentAlbum);
-        auto song64 = static_cast<uint64_t>(songId);
-        auto both64 = (album64 << 32) | song64;
-
-        e.message.infoPtr = reinterpret_cast<void*>(both64);
-    }
-    return e;
-}
 
 
 void SongGroup::onSongChange(const SongInfo& song) {
-    currentAlbum = (song.albumInfo) ? std::make_optional(song.albumInfo->album.id) : std::nullopt;
     setValue(song.song);
+    if (song.albumInfo) {
+        setPotentialValues(pv(collection->get_ordered_songs_for_album(song.albumInfo->album.id)));
+    }
 }
 
 void SongGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.major == SONG);
+}
+
+void SongGroup::onLockToggleRequest() {
+    Command::toggle_song_lock(this);
+}
+
+void SongGroup::onAlternateValueChosen(const PropValue& value) {
+    Command::request_song(this, value.id);
 }

@@ -9,12 +9,51 @@
 #include <algorithm>
 #include <stack>
 
+
+PropValue yearPV(const UnicodeString& yearString) {
+    return PropValue(std::stoi(yearString.to_utf8_string()), yearString);
+}
+
+PropValue yearPV(int yearId) {
+    return PropValue(yearId, UnicodeString::from_utf8_string(std::to_string(yearId)));
+}
+
+std::optional<PropValue> yearPV(const std::optional<UnicodeString>& yearString) {
+    if (yearString) {
+        return yearPV(*yearString);
+    } else {
+        return std::nullopt;
+    }
+}
+
+
+
 class MusicCollectionImpl {
     public:
         std::shared_ptr<MusicDatabase> db;
+
+        // Caches of query global query results that we only need to do once
         std::set<int> lonelyLocations;
+        std::vector<PropValue> years;
+
         MusicCollectionImpl(const std::filesystem::path& dbFile) : db(std::make_shared<MusicDatabase>(dbFile)) {
-            lonelyLocations = db->get_lonely_location_ids();
+            for (auto loc: db->get_lonely_locations(1)) {
+                lonelyLocations.insert(loc.id);
+            }
+
+            for (auto yearStr: db->get_all_years()) {
+                years.push_back(yearPV(yearStr));
+            }
+        }
+
+        std::vector<DBLocation> filter_lonelies(const std::vector<DBLocation>& allLocations) {
+            std::vector<DBLocation> populated;
+            for (auto loc: allLocations) {
+                if (!lonelyLocations.contains(loc.id)) {
+                    populated.push_back(loc);
+                }
+            }
+            return populated;
         }
 };
 
@@ -45,6 +84,8 @@ std::set<T> set_diff(const std::set<T>& bigSet, const std::set<T>& littleSet) {
         std::inserter(diffSet, diffSet.begin()));
     return diffSet;
 }
+
+
 
 std::vector<std::vector<PropValue>> get_location_trails_for_band(std::shared_ptr<MusicDatabase> db, int bandId, const std::set<int>& lonelyLocations) {
 
@@ -107,14 +148,6 @@ std::vector<std::vector<PropValue>> get_location_trails_for_band(std::shared_ptr
 PropValue MusicCollection::get_location_with_id(int locationId) {
     auto dbLoc = impl->db->get_location(locationId);
     return PropValue(dbLoc.id, dbLoc.name);
-}
-
-std::optional<PropValue> yearPV(const std::optional<UnicodeString>& yearString) {
-    if (yearString) {
-        return PropValue(std::stoi(yearString->to_utf8_string()), *yearString);
-    } else {
-        return std::nullopt;
-    }
 }
 
 SongInfo dbToInfo(std::shared_ptr<MusicDatabase> db, const DBSong& dbSong, const std::set<int>& lonelyLocations) {
@@ -202,6 +235,14 @@ std::vector<SongInfo> MusicCollection::get_ordered_songs_for_band(int bandId) {
     return songs;
 }
 
+std::vector<SongInfo> MusicCollection::get_loose_songs_for_band(int bandId) {
+    std::vector<SongInfo> songs;
+    for (auto s: impl->db->get_loose_songs_for_band(bandId)) {
+        songs.push_back(dbToInfo(impl->db, s, impl->lonelyLocations));
+    }
+    return songs;
+}
+
 std::vector<PropValue> MusicCollection::get_albums_for_band(int bandId) {
     std::vector<PropValue> albums;
     for (auto dbAlbum : impl->db->get_albums_for_band(bandId)) {
@@ -212,12 +253,46 @@ std::vector<PropValue> MusicCollection::get_albums_for_band(int bandId) {
 
 std::vector<PropValue> MusicCollection::get_locations_for_band(int bandId) {
     std::vector<PropValue> locations;
-    for (auto dbLoc: impl->db->get_locations_for_band(bandId)) {
+    for (auto dbLoc: impl->filter_lonelies(impl->db->get_locations_for_band(bandId))) {
         locations.push_back(PropValue(dbLoc.id, dbLoc.name));
     }
     return locations;
 }
 
-std::vector<UnicodeString> MusicCollection::get_all_years() {
-    return impl->db->get_all_years();
+std::vector<PropValue> MusicCollection::get_root_locations() {
+    std::vector<PropValue> locations;
+    for (auto dbLoc: impl->filter_lonelies(impl->db->get_root_locations())) {
+        locations.push_back(PropValue(dbLoc.id, dbLoc.name));
+    }
+    return locations;
+}
+
+std::vector<PropValue> MusicCollection::get_child_locations(int parentId) {
+    std::vector<PropValue> locations;
+    for (auto dbLoc: impl->filter_lonelies(impl->db->get_child_locations(parentId))) {
+        locations.push_back(PropValue(dbLoc.id, dbLoc.name));
+    }
+    return locations;
+}
+
+
+PropValue MusicCollection::get_year(int yearId) {
+    return yearPV(yearId);
+}
+
+std::vector<PropValue> MusicCollection::get_all_years() {
+    return impl->years;
+}
+
+
+std::vector<UnicodeString> MusicCollection::get_band_prefixes() {
+    return impl->db->get_band_prefixes();
+}
+
+std::vector<PropValue> MusicCollection::get_bands_with_prefix(const UnicodeString& prefix) {
+    std::vector<PropValue> bands;
+    for (auto b: impl->db->get_bands_with_prefix(prefix)) {
+        bands.push_back({b.id, b.name});
+    }
+    return bands;
 }

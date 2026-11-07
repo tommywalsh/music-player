@@ -8,6 +8,9 @@
 #include <filesystem>
 
 
+const int FULL_COLLECTION_ID = 666;
+
+
 // For Songs that are part of an album, this gives info about the album
 struct AlbumSongInfo {
     PropValue album;
@@ -44,6 +47,9 @@ class MusicCollection {
         MusicCollection(const std::filesystem::path& dbFile);
         ~MusicCollection();
 
+        std::vector<UnicodeString> get_band_prefixes();
+        std::vector<PropValue> get_bands_with_prefix(const UnicodeString& prefix);
+
         SongInfo get_song(int songId);
         SongInfo get_random_song();
         SongInfo get_random_song_for_band(int bandId);
@@ -52,12 +58,16 @@ class MusicCollection {
         SongInfo get_random_song_for_location(int locationId);
         std::vector<SongInfo> get_ordered_songs_for_album(int albumId);
         std::vector<SongInfo> get_ordered_songs_for_band(int bandId);
-
+        std::vector<SongInfo> get_loose_songs_for_band(int bandId);
         std::vector<PropValue> get_albums_for_band(int bandId);
 
         PropValue get_location_with_id(int locationId);
         std::vector<PropValue> get_locations_for_band(int bandId);
-        std::vector<UnicodeString> get_all_years();
+        std::vector<PropValue> get_root_locations();
+        std::vector<PropValue> get_child_locations(int parentId);
+
+        PropValue get_year(int yearId);
+        std::vector<PropValue> get_all_years();
 
         /*
          * The music collection will automatically initialize itself at construction.

@@ -37,7 +37,6 @@ enum MinorMode {
     SEQUENTIAL
 };
 
-const int FULL_COLLECTION_ID = 666;
 const PropValue FULL_COLLECTION{FULL_COLLECTION_ID, "Full Collection"_us};
 
 // When another module wants to change provider settings, it passes us this structure
@@ -112,6 +111,18 @@ class AudioController {
             public:
                 virtual void switch_provider(ProviderRequest prov) = 0;
                 virtual void change_minor_mode(MinorMode) = 0;
+
+                virtual void play_band(int bandId) = 0;
+                virtual void play_album(int albumId) = 0;
+                virtual void play_song(int albumId) = 0;
+                virtual void play_year(int yearId) = 0;
+                virtual void play_location(int locationId) = 0;
+
+                virtual void toggle_band_lock() = 0;
+                virtual void toggle_album_lock() = 0;
+                virtual void toggle_song_lock() = 0;
+                virtual void toggle_year_lock() = 0;
+                virtual void toggle_location_lock() = 0;
 
                 virtual void end_main_loop() = 0;
                 virtual void toggle_play_pause() = 0;
