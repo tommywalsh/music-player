@@ -182,24 +182,31 @@ DBVersion VersionQuery::run() {
 
 
 
-StringQuery::StringQuery(const UnicodeString& fullSql): QuerySpec(fullSql, {req(TEXT)}) {}
+IntQuery::IntQuery(const UnicodeString& fullSql): QuerySpec(fullSql, {req(INT)}) {}
 
-UnicodeString StringQuery::process_row(const SingleRowOutput& row) {
-    return std::any_cast<UnicodeString>(row[0]);
+int IntQuery::process_row(const SingleRowOutput& row) {
+    return std::any_cast<int>(row[0]);
 }
 
 
-AllYearQuery::AllYearQuery(): StringQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year"_us) {}
+AllYearQuery::AllYearQuery(): IntQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL ORDER BY year"_us) {}
 
-std::vector<UnicodeString> AllYearQuery::run() {
+std::vector<int> AllYearQuery::run() {
     return run_query(make_params());
 }
 
 
-BandYearQuery::BandYearQuery(): StringQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL AND bandId = ? ORDER BY year"_us) {}
+BandYearQuery::BandYearQuery(): IntQuery("SELECT DISTINCT year FROM Song WHERE year IS NOT NULL AND bandId = ? ORDER BY year"_us) {}
 
-std::vector<UnicodeString> BandYearQuery::run(int bandId) {
+std::vector<int> BandYearQuery::run(int bandId) {
     return run_query(make_params(bandId));
+}
+
+
+StringQuery::StringQuery(const UnicodeString& fullSql): QuerySpec(fullSql, {req(TEXT)}) {}
+
+UnicodeString StringQuery::process_row(const SingleRowOutput& row) {
+    return std::any_cast<UnicodeString>(row[0]);
 }
 
 
@@ -260,14 +267,14 @@ DBAlbum AlbumQueryBase::process_row(const SingleRowOutput& row) {
     DBAlbum album;
     album.id = std::any_cast<int>(row[0]);
     album.name = std::any_cast<UnicodeString>(row[1]);
-    album.year = std::any_cast<std::optional<UnicodeString>>(row[2]);
+    album.year = std::any_cast<std::optional<int>>(row[2]);
     album.yearOrdinal = std::any_cast<std::optional<int>>(row[3]);
     album.bandId = std::any_cast<int>(row[4]);
     return album;
 }
 
 AlbumQueryBase::AlbumQueryBase(const UnicodeString& sqlSuffix): QuerySpec(BASE_ALBUM_SELECT + sqlSuffix,
-    {req(INT), req(TEXT), opt(TEXT), opt(INT), req(INT)}) {}
+    {req(INT), req(TEXT), opt(INT), opt(INT), req(INT)}) {}
 
 AlbumQuery::AlbumQuery(): AlbumQueryBase("where id = ?"_us) {}
 
@@ -297,7 +304,7 @@ DBSong SongQueryBase::process_row(const SingleRowOutput& row) {
     song.id = std::any_cast<int>(row[0]);
     song.name = std::any_cast<UnicodeString>(row[1]);
     song.path = std::any_cast<UnicodeString>(row[2]);
-    song.year = std::any_cast<std::optional<UnicodeString>>(row[3]);
+    song.year = std::any_cast<std::optional<int>>(row[3]);
     song.yearOrdinal = std::any_cast<std::optional<int>>(row[4]);
     song.bandId = std::any_cast<int>(row[5]);
     song.albumId = std::any_cast<std::optional<int>>(row[6]);
@@ -306,7 +313,7 @@ DBSong SongQueryBase::process_row(const SingleRowOutput& row) {
 }
 
 SongQueryBase::SongQueryBase(const UnicodeString& sqlSuffix): QuerySpec(BASE_SONG_SELECT + sqlSuffix,
-    {req(INT), req(TEXT), req(TEXT), opt(TEXT), opt(INT), req(INT), opt(INT), opt(INT)}) {}
+    {req(INT), req(TEXT), req(TEXT), opt(INT), opt(INT), req(INT), opt(INT), opt(INT)}) {}
 
 SongQuery::SongQuery(): SongQueryBase("where id = ?"_us) {}
 

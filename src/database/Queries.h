@@ -293,25 +293,36 @@ class LonelyLocationQuery : public LocationQueryBase {
 };
 
 
+class IntQuery: public QuerySpec<int> {
+    protected:
+        int process_row(const SingleRowOutput& row);
+    public:
+        IntQuery(const UnicodeString& fullSql);
+};
+
+
+// Get all Years for which the database has music
+class AllYearQuery : public IntQuery {
+    public:
+        AllYearQuery();
+        std::vector<int> run();
+};
+
+// Get all Years for which the given band has songs
+class BandYearQuery : public IntQuery {
+    public:
+        BandYearQuery();
+        std::vector<int> run(int bandId);
+};
+
+
+
 // Base class for queries that return a string
 class StringQuery: public QuerySpec<UnicodeString> {
     protected:
         UnicodeString process_row(const SingleRowOutput& row);
     public:
         StringQuery(const UnicodeString& fullSql);
-};
-
-// Get all Years for which the database has music
-class AllYearQuery : public StringQuery {
-    public:
-        AllYearQuery();
-        std::vector<UnicodeString> run();
-};
-
-class BandYearQuery : public StringQuery {
-    public:
-        BandYearQuery();
-        std::vector<UnicodeString> run(int bandId);
 };
 
 class BandPrefixQuery: public StringQuery {

@@ -29,7 +29,7 @@ struct DBBand {
 struct DBAlbum {
     int id;
     UnicodeString name;
-    std::optional<UnicodeString> year;
+    std::optional<int> year;
     std::optional<int> yearOrdinal;
     int bandId;
 };
@@ -38,7 +38,7 @@ struct DBSong {
     int id;
     UnicodeString name;
     UnicodeString path;
-    std::optional<UnicodeString> year;
+    std::optional<int> year;
     std::optional<int> yearOrdinal;
     int bandId;
     std::optional<int> albumId;
@@ -117,6 +117,6 @@ class MusicDatabase : public Database {
         std::vector<DBLocation> get_child_locations(int parentId);
         std::vector<DBLocation> get_lonely_locations(int maxBandCount);
 
-        std::vector<UnicodeString> get_all_years();
-        std::vector<UnicodeString> get_years_for_band(int bandId);
+        std::vector<int> get_all_years();
+        std::vector<int> get_years_for_band(int bandId);
 };

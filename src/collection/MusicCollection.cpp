@@ -10,26 +10,22 @@
 #include <stack>
 
 
-PropValue yearPV(const UnicodeString& yearString) {
-    return PropValue(std::stoi(yearString.to_utf8_string()), yearString);
-}
-
 PropValue yearPV(int yearId) {
     return PropValue(yearId, UnicodeString::from_utf8_string(std::to_string(yearId)));
 }
 
-std::optional<PropValue> yearPV(const std::optional<UnicodeString>& yearString) {
-    if (yearString) {
-        return yearPV(*yearString);
+std::optional<PropValue> yearPV(const std::optional<int>& yearId) {
+    if (yearId) {
+        return yearPV(*yearId);
     } else {
         return std::nullopt;
     }
 }
 
-std::vector<PropValue> yearPV(const std::vector<UnicodeString>& yearStrings) {
+std::vector<PropValue> yearPV(const std::vector<int>& yearIds) {
     std::vector<PropValue> pvs;
-    for (auto yearString: yearStrings) {
-        pvs.push_back(yearPV(yearString));
+    for (auto yearId: yearIds) {
+        pvs.push_back(yearPV(yearId));
     }
     return pvs;
 }
@@ -49,8 +45,8 @@ class MusicCollectionImpl {
                 lonelyLocations.insert(loc.id);
             }
 
-            for (auto yearStr: db->get_all_years()) {
-                years.push_back(yearPV(yearStr));
+            for (auto yearId: db->get_all_years()) {
+                years.push_back(yearPV(yearId));
             }
         }
 

@@ -105,7 +105,7 @@ class MusicDatabaseImpl {
 };
 
 namespace {
-const DBVersion EXPECTED_VERSION = DBVersion(0, 4, 0);
+const DBVersion EXPECTED_VERSION = DBVersion(1, 0, 0);
 }
 
 MusicDatabase::MusicDatabase(const std::filesystem::path& file): Database(file) {
@@ -217,10 +217,10 @@ std::vector<DBLocation> MusicDatabase::get_child_locations(int parentId) {
 }
 
 
-std::vector<UnicodeString> MusicDatabase::get_all_years() {
+std::vector<int> MusicDatabase::get_all_years() {
     return impl->allYearQuery.run();
 }
 
-std::vector<UnicodeString> MusicDatabase::get_years_for_band(int bandId) {
+std::vector<int> MusicDatabase::get_years_for_band(int bandId) {
     return impl->bandYearQuery.run(bandId);
 }
