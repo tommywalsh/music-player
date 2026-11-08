@@ -22,7 +22,6 @@
  *
  * AudioController is in charge of creating a thread on which to call AudioPlayer::main_loop(). Later, AudioController
  * will call "request_end_loop" on its own thread. At this point, AudioPlayer just tells GLib to cancel the main loop.
- *
  */
 
 struct GStreamerItems {
@@ -203,6 +202,7 @@ void AudioPlayer::request_toggle_selection_strategy() {
 }
 
 void AudioPlayer::request_band(int bandId) {
+    std::lock_guard lock{setupTeardownMutex};
     if (currentSong.bandInfo.band.id != bandId) {
         provider = providerRepository.get_band_provider(bandId);
         next_song();
@@ -214,6 +214,7 @@ void AudioPlayer::request_band(int bandId) {
 }
 
 void AudioPlayer::request_album(int albumId) {
+    std::lock_guard lock{setupTeardownMutex};
     if (currentSong.albumInfo && currentSong.albumInfo->album.id != albumId) {
         provider = providerRepository.get_album_provider(albumId);
         next_song();
@@ -226,8 +227,9 @@ void AudioPlayer::request_album(int albumId) {
 }
 
 void AudioPlayer::request_song(int songId) {
-    // If we're already playing the song, then don't bother changing anything.
+    std::lock_guard lock{setupTeardownMutex};
 
+    // If we're already playing the song, then don't bother changing anything.
     if (currentSong.song.id != songId) {
         bool handledRequest = false;
 
@@ -259,6 +261,7 @@ void AudioPlayer::request_song(int songId) {
 }
 
 void AudioPlayer::request_year(int yearId) {
+    std::lock_guard lock{setupTeardownMutex};
     if (currentSong.year && currentSong.year->id != yearId) {
         provider = providerRepository.get_year_provider(yearId);
         next_song();
@@ -272,6 +275,7 @@ void AudioPlayer::request_year(int yearId) {
 
 
 void AudioPlayer::request_location(int locationId) {
+    std::lock_guard lock{setupTeardownMutex};
     auto currentLocations = collection->get_locations_for_band(currentSong.bandInfo.band.id);
     bool currentSongValid = false;
     for (auto location: currentLocations) {
@@ -287,6 +291,7 @@ void AudioPlayer::request_location(int locationId) {
 }
 
 void AudioPlayer::request_toggle_band_lock() {
+    std::lock_guard lock{setupTeardownMutex};
     auto mode = provider->get_play_mode();
     if (mode.lockType == BAND) {
         provider = providerRepository.get_shuffle_provider();
@@ -297,6 +302,7 @@ void AudioPlayer::request_toggle_band_lock() {
 }
 
 void AudioPlayer::request_toggle_album_lock() {
+    std::lock_guard lock{setupTeardownMutex};
     auto mode = provider->get_play_mode();
     if (mode.lockType == ALBUM) {
         provider = providerRepository.get_shuffle_provider();
@@ -308,6 +314,7 @@ void AudioPlayer::request_toggle_album_lock() {
 }
 
 void AudioPlayer::request_toggle_song_lock() {
+    std::lock_guard lock{setupTeardownMutex};
     auto mode = provider->get_play_mode();
     if (mode.lockType == SONG) {
         provider = providerRepository.get_shuffle_provider();
@@ -318,6 +325,7 @@ void AudioPlayer::request_toggle_song_lock() {
 }
 
 void AudioPlayer::request_toggle_year_lock() {
+    std::lock_guard lock{setupTeardownMutex};
     auto mode = provider->get_play_mode();
     if (mode.lockType == YEAR) {
         provider = providerRepository.get_shuffle_provider();
@@ -329,6 +337,7 @@ void AudioPlayer::request_toggle_year_lock() {
 }
 
 void AudioPlayer::request_toggle_location_lock() {
+    std::lock_guard lock{setupTeardownMutex};
     auto mode = provider->get_play_mode();
     if (mode.lockType == LOCATION) {
         provider = providerRepository.get_shuffle_provider();
@@ -339,8 +348,8 @@ void AudioPlayer::request_toggle_location_lock() {
     }
 }
 
-
 void AudioPlayer::request_toggle_play_pause() {
+    std::lock_guard lock{setupTeardownMutex};
     // The "isPlaying" member will be updated if/when the toggle request is accepted by the pipeline
     if (isPlaying) {
         change_pipeline_state(GST_STATE_PAUSED);
@@ -352,6 +361,7 @@ void AudioPlayer::request_toggle_play_pause() {
 }
 
 void AudioPlayer::load_and_advance_song() {
+    std::lock_guard lock{setupTeardownMutex};
     currentSong = provider->current_song();
     auto didAdvance = provider->advance();
     if(!didAdvance) {

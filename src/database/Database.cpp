@@ -11,7 +11,12 @@
 
 
 Database::Database(const std::filesystem::path& file) {
-    int flags = SQLITE_OPEN_READONLY;
+
+    // Set up flags appropriately for our use case:
+    //    1) We never want to modify the database, so open it in read-only mode
+    //    2) Our queries might come from any thread, but they are all fast to execute
+    //       So we open with full mutex support, which allows us to reshare SQLite objects across threads.
+    int flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX;
     auto result = sqlite3_open_v2(file.string().c_str(), &cx, flags, nullptr);
     opened = (result == SQLITE_OK);
 }

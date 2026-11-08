@@ -21,7 +21,7 @@ class AudioPlayer {
          * To prevent this, we use this teardownMutex. While we hold the mutex, then either the data items are all
          * valid or else the "streamerData" pointer is null.
          *
-         * It would be fine to use a one-vs-many mutex here, where many threads could USE the glib functionality
+         * It would be fine to use a read/write mutex here, where many threads could USE the glib functionality
          * simultaneously, but only one thread could be active at setup/teardown time. However, in practice there is
          * only one thread using glib anyhow, so a standard mutex is fine.
          */
