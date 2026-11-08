@@ -1,3 +1,6 @@
+- Add specialty modes (double shot and block party)
+
+- Restore lock guard to all request_ fuctions in audioplayer
 - Give explorer some scroll bars
 
 - Investigate making focused items look just a little bit different than selected

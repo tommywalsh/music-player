@@ -20,6 +20,8 @@ const int cmExplore = 100;
 // Player controls
 const int cmPlayPause = 150;
 const int cmNextSong = 151;
+const int cmRestartSong = 152;
+const int cmRestartSelection = 153;
 
 // Change song selection criteria
 const int cmSongPlayRequest = 200;

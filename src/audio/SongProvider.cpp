@@ -95,7 +95,6 @@ class LocationProvider: public SongProvider {
 
 class AlbumProvider: public SongProvider {
     std::vector<SongInfo> albumSongs;
-    SongInfo currentSong;
     int initialSongIx;
     int currentSongIx;
 
@@ -119,6 +118,10 @@ class AlbumProvider: public SongProvider {
 
         virtual SongInfo current_song() {
             return albumSongs[currentSongIx];
+        }
+
+        virtual void restart() {
+            currentSongIx = initialSongIx = 0;
         }
 
         virtual bool advance() {
@@ -184,6 +187,10 @@ class BandSequentialProvider : public SongProvider {
 
         virtual SongInfo current_song() {
             return bandSongs[currentSongIx];
+        }
+
+        virtual void restart() {
+            currentSongIx = initialSongIx = 0;
         }
 
         virtual bool advance() {

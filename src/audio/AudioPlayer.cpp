@@ -145,9 +145,49 @@ void AudioPlayer::next_song() {
         }
     }
 }
+
+void AudioPlayer::restart_song() {
+    if (streamerData->pipeline) {
+        gst_element_set_state(streamerData->pipeline, GST_STATE_READY);
+        g_object_set(streamerData->pipeline, "uri", currentSong.uri.to_utf8_string().c_str(), nullptr);
+        if (isPlaying) {
+            gst_element_set_state(streamerData->pipeline, GST_STATE_PLAYING);
+        } else {
+            gst_element_set_state(streamerData->pipeline, GST_STATE_PAUSED);
+        }
+    }
+}
+
+void AudioPlayer::restart_selection() {
+    if (streamerData->pipeline) {
+        gst_element_set_state(streamerData->pipeline, GST_STATE_READY);
+        provider->restart();
+        currentSong = provider->current_song();
+        provider->advance();
+        g_object_set(streamerData->pipeline, "uri", currentSong.uri.to_utf8_string().c_str(), nullptr);
+        if (isPlaying) {
+            gst_element_set_state(streamerData->pipeline, GST_STATE_PLAYING);
+        } else {
+            gst_element_set_state(streamerData->pipeline, GST_STATE_PAUSED);
+        }
+        controller->react_to_song_change(currentSong);
+    }
+}
+
+
 void AudioPlayer::request_next_song() {
     std::lock_guard lock{setupTeardownMutex};
     next_song();
+}
+
+void AudioPlayer::request_restart_song() {
+    std::lock_guard lock{setupTeardownMutex};
+    restart_song();
+}
+
+void AudioPlayer::request_restart_selection() {
+    std::lock_guard lock{setupTeardownMutex};
+    restart_selection();
 }
 
 void AudioPlayer::request_toggle_selection_strategy() {

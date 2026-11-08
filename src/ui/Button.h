@@ -18,3 +18,9 @@ class ShuffleSequentialButton : public Button {
         ShuffleSequentialButton(const TRect& r);
         void onModeChange(const ProviderMode& mode);
 };
+
+class RestartSelectionButton: public Button {
+    public:
+        RestartSelectionButton(const TRect& r);
+        void onModeChange(const ProviderMode& mode);
+};

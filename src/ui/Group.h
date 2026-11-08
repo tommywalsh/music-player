@@ -3,6 +3,7 @@
 #include "collection.h"
 #include "audio.h"
 
+#include "Button.h"
 #include "Commands.h"
 #include "Icon.h"
 #include "Label.h"
@@ -17,6 +18,27 @@
 
 #include <vector>
 #include <optional>
+
+
+class ControlGroup: public TGroup {
+    private:
+        Background* background;
+        RestartSelectionButton* restartSelectionButton;
+        Button* restartSongButton;
+        PlayPauseButton* playPauseButton;
+        Button* nextButton;
+        ShuffleSequentialButton* shuffleButton;
+
+        void arrangeContents(TRect bounds);
+    public:
+        ControlGroup(const TRect&);
+
+        void calcBounds(TRect& bounds, TPoint delta) final;
+
+        void onIsPlayingChange(bool isPlaying);
+        void onModeChange(const ProviderMode& mode);
+};
+
 
 /*
  * Much of our UI is made up of "PropertyGroup" composite widgets.

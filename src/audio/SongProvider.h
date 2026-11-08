@@ -14,8 +14,15 @@ class SongProvider {
         SongProvider(std::shared_ptr<MusicCollection> collection): collection(collection) {}
         virtual SongInfo current_song() = 0;
         virtual bool advance() = 0;
+
+
         virtual void set_selection(SelectionStrategy mode) {
             // by default, strategy is not changeable
+        }
+
+        // Start from "the beginning", whatever that might mean
+        virtual void restart() {
+            // by default, we do nothing
         }
         virtual ProviderMode get_play_mode() = 0;
 };

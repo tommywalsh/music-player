@@ -39,6 +39,8 @@ enum AudioControllerCommandType {
     TOGGLE_LOCATION,
     TOGGLE_PLAY_PAUSE,
     NEXT_SONG,
+    RESTART_SONG,
+    RESTART_SELECTION,
     TOGGLE_SELECTION_STRATEGY,
     REGISTER_ANNOUNCER,
     UNREGISTER_ANNOUNCER
@@ -115,6 +117,14 @@ class AcApiImpl : public AudioController::API {
             queue->push(GenericMessage(NEXT_SONG));
         }
 
+        void restart_current_song() {
+            queue->push(GenericMessage(RESTART_SONG));
+        }
+
+        void restart_selection() {
+            queue->push({RESTART_SELECTION});
+        }
+
         AudioStatus get_status() {
             return status->read();
         }
@@ -132,7 +142,7 @@ class AcApiImpl : public AudioController::API {
         }
 };
 
-
+#include <cassert>
 void AudioController::main_loop(std::shared_ptr<MusicCollection> collection) {
     AudioPlayer player(impl, collection);
 
@@ -186,6 +196,12 @@ void AudioController::main_loop(std::shared_ptr<MusicCollection> collection) {
                 break;
             case NEXT_SONG:
                 player.request_next_song();
+                break;
+            case RESTART_SONG:
+                player.request_restart_song();
+                break;
+            case RESTART_SELECTION:
+                player.request_restart_selection();
                 break;
             case TOGGLE_SELECTION_STRATEGY:
                 player.request_toggle_selection_strategy();

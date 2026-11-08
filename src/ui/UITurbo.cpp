@@ -88,7 +88,7 @@ public:
     static TStatusLine* initStatusLine(TRect);
 
     void updateIsPlaying(bool isPlaying) {
-        controlWindow->playPauseButton->updateMode(isPlaying);
+        controlWindow->onIsPlayingChange(isPlaying);
     }
 
     void updateSong(const SongInfo& songInfo) {
@@ -163,6 +163,14 @@ void UIApplication::handleEvent( TEvent& event )
 
             case cmNextSong:
                 api->next_song();
+                break;
+
+            case cmRestartSong:
+                api->restart_current_song();
+                break;
+
+            case cmRestartSelection:
+                api->restart_selection();
                 break;
 
             case cmSongPlayRequest:

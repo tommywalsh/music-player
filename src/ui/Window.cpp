@@ -1,7 +1,5 @@
 #include "Window.h"
 
-#include "Basics.h"
-#include "Button.h"
 #include "Group.h"
 
 ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection):
@@ -37,14 +35,9 @@ ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::AP
     propertyGroups.push_back(location);
     insert(location);
 
-    playPauseButton = new PlayPauseButton(TRect(10, 18, 19, 20));
-    insert(playPauseButton);
-
-    auto nextButton = new Button(TRect(30, 18, 39, 20), "⏭", cmNextSong, bfNormal);
-    insert(nextButton);
-
-    shuffleButton = new ShuffleSequentialButton(TRect(50, 18, 59, 20));
-    insert(shuffleButton);
+    controlGroup = new ControlGroup(TRect(1, 18, w-2, 20));
+    controlGroup->growMode = gfGrowHiX;
+    insert(controlGroup);
 }
 
 ControlWindow::~ControlWindow() {
@@ -59,5 +52,9 @@ void ControlWindow::onModeChange(const ProviderMode& mode) {
     for (auto pg: propertyGroups) {
         pg->onModeChange(mode);
     }
-    shuffleButton->onModeChange(mode);
+    controlGroup->onModeChange(mode);
+}
+
+void ControlWindow::onIsPlayingChange(bool isPlaying) {
+    controlGroup->onIsPlayingChange(isPlaying);
 }

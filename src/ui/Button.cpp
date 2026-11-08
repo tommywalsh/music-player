@@ -6,6 +6,7 @@ namespace {
     constexpr static const char* pausedString = "▶";
     constexpr static const char* shuffleString = "→";
     constexpr static const char* sequentialString = "⤨";
+    constexpr static const char* restartString = "←";
 }
 
 const char* displayString(bool isPlaying) {
@@ -34,4 +35,14 @@ void ShuffleSequentialButton::onModeChange(const ProviderMode& mode) {
     title = (isShuffling ? shuffleString : sequentialString);
     setEnabled(mode.canChangeStrategy);
     drawView();
+}
+
+
+RestartSelectionButton::RestartSelectionButton(const TRect& r) :
+    Button(r, restartString, cmRestartSelection, bfNormal) {
+        setEnabled(false);
+}
+
+void RestartSelectionButton::onModeChange(const ProviderMode& mode) {
+    setEnabled(mode.strategy != SHUFFLE);
 }

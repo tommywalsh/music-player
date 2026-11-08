@@ -109,6 +109,8 @@ class AudioController {
                 virtual void end_main_loop() = 0;
                 virtual void toggle_play_pause() = 0;
                 virtual void next_song() = 0;
+                virtual void restart_current_song() = 0;
+                virtual void restart_selection() = 0;
 
                 virtual AudioStatus get_status() = 0;
 

@@ -79,6 +79,7 @@ PropertyGroup::PropertyGroup(const TRect& bounds, std::shared_ptr<MusicCollectio
         auto w = bounds.b.x - bounds.a.x;
 
         auto bg = new Background(TRect(0, 0, w, 1));
+        bg->growMode = gfGrowLoX | gfGrowHiX;
         insert(bg);
 
         auto mainLabelExt = TRect(3, 0, w-4, 1);
@@ -297,4 +298,71 @@ void SongGroup::onSongChange(const SongInfo& song) {
 
 void SongGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.lockType == SONG);
+}
+
+
+namespace {
+    const int buttonWidth = 9;
+    const int buttonBuffer = 6;
+
+}
+
+ControlGroup::ControlGroup(const TRect& r):
+    TGroup(r)
+{
+    background = new Background(TRect(0, 0, r.b.x-r.a.x, r.b.y-r.a.y));
+    background->growMode = gfGrowLoX | gfGrowHiX;
+    insert(background);
+
+    restartSelectionButton = new RestartSelectionButton(TRect(5, 0, 14, 2));
+    insert(restartSelectionButton);
+
+    restartSongButton = new Button(TRect(20, 0, 29, 2), "⏮", cmRestartSong, bfNormal);
+    insert(restartSongButton);
+
+    playPauseButton = new PlayPauseButton(TRect(35, 0, 44, 2));
+    insert(playPauseButton);
+
+    nextButton = new Button(TRect(50, 0, 59, 2), "⏭", cmNextSong, bfNormal);
+    insert(nextButton);
+
+    shuffleButton = new ShuffleSequentialButton(TRect(65, 0, 74, 2));
+    insert(shuffleButton);
+
+    arrangeContents(r);
+}
+
+void ControlGroup::arrangeContents(TRect bounds) {
+    auto actualWidth = bounds.b.x - bounds.a.x;
+    auto desiredWidth = (buttonWidth * 5) + (buttonBuffer * 4);
+    auto extraWidth = std::max(0, actualWidth - desiredWidth);
+    TRect extent{0, 0, actualWidth, bounds.b.y-bounds.a.y};
+    background->locate(extent);
+
+    TRect buttonRect{0, 0, buttonWidth, 2};
+    buttonRect.move(extraWidth/2, 0);
+    restartSelectionButton->locate(buttonRect);
+    buttonRect.move(buttonWidth + buttonBuffer, 0);
+    restartSongButton->locate(buttonRect);
+    buttonRect.move(buttonWidth + buttonBuffer, 0);
+    playPauseButton->locate(buttonRect);
+    buttonRect.move(buttonWidth + buttonBuffer, 0);
+    nextButton->locate(buttonRect);
+    buttonRect.move(buttonWidth + buttonBuffer, 0);
+    shuffleButton->locate(buttonRect);
+}
+
+void ControlGroup::onIsPlayingChange(bool isPlaying) {
+    playPauseButton->updateMode(isPlaying);
+}
+
+void ControlGroup::onModeChange(const ProviderMode& mode) {
+    shuffleButton->onModeChange(mode);
+    restartSelectionButton->onModeChange(mode);
+}
+
+void ControlGroup::calcBounds(TRect& bounds, TPoint delta) {
+    // The default implementation will calculate new bounds...
+    TView::calcBounds(bounds, delta);
+    arrangeContents(bounds);
 }

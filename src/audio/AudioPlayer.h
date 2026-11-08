@@ -67,10 +67,14 @@ class AudioPlayer {
         void request_location(int locationId);
         void request_toggle_play_pause();
         void request_next_song();
+        void request_restart_song();
+        void request_restart_selection();
         void request_toggle_selection_strategy();
 
         // These methods may not be called directly by other threads, although they may be called
         // indirectly via a "request" function.
         void load_and_advance_song();
         void next_song();
+        void restart_song();
+        void restart_selection();
 };
