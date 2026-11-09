@@ -15,7 +15,8 @@
  */
 
 // Internal-to-UI commands
-const int cmExplore = 100;
+const int cmDoNothing = 100;
+const int cmExplore = 101;
 
 // Player controls
 const int cmPlayPause = 150;
@@ -29,6 +30,9 @@ const int cmAlbumPlayRequest = 201;
 const int cmBandPlayRequest = 202;
 const int cmYearPlayRequest = 203;
 const int cmLocationPlayRequest = 204;
+const int cmDoubleShotRequest = 205;
+const int cmBlockPartyRequest = 206;
+const int cmFullShuffleRequest = 207;
 
 const int cmToggleSongLock = 220;
 const int cmToggleAlbumLock = 221;

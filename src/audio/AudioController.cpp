@@ -32,6 +32,7 @@ enum AudioControllerCommandType {
     PLAY_SONG,
     PLAY_YEAR,
     PLAY_LOCATION,
+    PLAY_FULL_SHUFFLE,
     TOGGLE_BAND,
     TOGGLE_ALBUM,
     TOGGLE_SONG,
@@ -42,6 +43,8 @@ enum AudioControllerCommandType {
     RESTART_SONG,
     RESTART_SELECTION,
     TOGGLE_SELECTION_STRATEGY,
+    ENTER_DOUBLE_SHOT,
+    ENTER_BLOCK_PARTY,
     REGISTER_ANNOUNCER,
     UNREGISTER_ANNOUNCER
 };
@@ -81,6 +84,10 @@ class AcApiImpl : public AudioController::API {
             queue->push(GenericMessage(PLAY_LOCATION, locationId));
         }
 
+        void play_full_shuffle() {
+            queue->push(GenericMessage(PLAY_FULL_SHUFFLE));
+        }
+
         void toggle_band_lock() {
             queue->push(GenericMessage(TOGGLE_BAND));
         }
@@ -103,6 +110,14 @@ class AcApiImpl : public AudioController::API {
 
         void toggle_selection_strategy() {
             queue->push(GenericMessage(TOGGLE_SELECTION_STRATEGY));
+        }
+
+        void enter_double_shot() {
+            queue->push(GenericMessage(ENTER_DOUBLE_SHOT));
+        }
+
+        void enter_block_party() {
+            queue->push(GenericMessage(ENTER_BLOCK_PARTY));
         }
 
         void end_main_loop() {
@@ -176,6 +191,9 @@ void AudioController::main_loop(std::shared_ptr<MusicCollection> collection) {
             case PLAY_LOCATION:
                 player.request_location(std::any_cast<int>(command.payload));
                 break;
+            case PLAY_FULL_SHUFFLE:
+                player.request_full_shuffle();
+                break;
             case TOGGLE_BAND:
                 player.request_toggle_band_lock();
                 break;
@@ -205,6 +223,12 @@ void AudioController::main_loop(std::shared_ptr<MusicCollection> collection) {
                 break;
             case TOGGLE_SELECTION_STRATEGY:
                 player.request_toggle_selection_strategy();
+                break;
+            case ENTER_DOUBLE_SHOT:
+                player.request_double_shot();
+                break;
+            case ENTER_BLOCK_PARTY:
+                player.request_block_party();
                 break;
             case REGISTER_ANNOUNCER:
                 log() << "Registering listener\n" << std::endl;

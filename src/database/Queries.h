@@ -191,17 +191,17 @@ class SongQuery : public SongQueryBase {
 };
 
 // Select a Song at random
-class RandomSongQuery : public SongQueryBase {
+class RandomSongsQuery : public SongQueryBase {
     public:
-        RandomSongQuery();
-        std::vector<DBSong> run();
+        RandomSongsQuery();
+        std::vector<DBSong> run(int maxBatchSize);
 };
 
 // Select a random Song, given the Band
-class RandomSongForBandQuery : public SongQueryBase {
+class RandomSongsForBandQuery : public SongQueryBase {
     public:
-        RandomSongForBandQuery();
-        std::vector<DBSong> run(int bandId);
+        RandomSongsForBandQuery();
+        std::vector<DBSong> run(int bandId, int maxBatchSize);
 };
 
 // Select a random Song, given the Album

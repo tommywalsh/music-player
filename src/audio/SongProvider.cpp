@@ -228,6 +228,101 @@ class SingleSongProvider: public SongProvider {
 };
 
 
+class DoubleShotProvider: public SongProvider {
+    std::vector<SongInfo> songBatch;
+    public:
+        DoubleShotProvider(std::shared_ptr<MusicCollection> collection, int previousSongId):
+            SongProvider(collection) {
+                auto previousSong = collection->get_song(previousSongId);
+                auto bandId = previousSong.bandInfo.band.id;
+
+                // This will try to load 2 songs...
+                songBatch = collection->get_random_songs_for_band(bandId, 2);
+
+                // ... but we prefer a single song that is NOT the same as the passed-in song
+                if (songBatch.size() > 1) {
+                    if (songBatch[0].song.id != previousSongId) {
+                        songBatch.pop_back();
+                    } else {
+                        songBatch = {songBatch[1]};
+                    }
+                }
+        }
+
+        virtual SongInfo current_song() {
+            return songBatch.back();
+        }
+
+        virtual bool advance() {
+            songBatch.pop_back();
+            if (songBatch.empty()) {
+                int attempts = 0;
+                while (attempts < 5 && songBatch.empty()) {
+                    auto band = collection->get_random_band();
+                    auto thisBatch = collection->get_random_songs_for_band(band.id, 2);
+                    if (thisBatch.size() == 2) {
+                        songBatch = thisBatch;
+                    }
+                    ++attempts;
+                }
+            }
+            return true;
+        }
+
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode{SPECIAL, SHUFFLE, false, DOUBLE_SHOT});
+        }
+};
+
+class BlockPartyProvider: public SongProvider {
+    std::vector<SongInfo> songBatch;
+    bool currentlyPartying;
+    public:
+        BlockPartyProvider(std::shared_ptr<MusicCollection> collection, int previousSongId):
+            SongProvider(collection) {
+                auto previousSong = collection->get_song(previousSongId);
+                auto bandId = previousSong.bandInfo.band.id;
+
+                auto fullBatch = collection->get_random_songs_for_band(bandId, 5);
+
+                // We actually only want 4 songs!
+                for (auto song: fullBatch) {
+                    if (song.song.id != previousSongId && songBatch.size() < 4) {
+                        songBatch.push_back(song);
+                    }
+                }
+                currentlyPartying = true;
+        }
+
+        virtual SongInfo current_song() {
+            return songBatch.back();
+        }
+
+        virtual bool advance() {
+            songBatch.pop_back();
+            if (songBatch.empty()) {
+                if (currentlyPartying) {
+                    songBatch = collection->get_random_songs(5);
+                }
+                int attempts = 0;
+                while (attempts < 5 && songBatch.empty()) {
+                    auto band = collection->get_random_band();
+                    auto thisBatch = collection->get_random_songs_for_band(band.id, 5);
+                    if (thisBatch.size() == 5) {
+                        songBatch = thisBatch;
+                    }
+                    ++attempts;
+                }
+                currentlyPartying = !currentlyPartying;
+            }
+            return true;
+        }
+
+        virtual ProviderMode get_play_mode() {
+            return(ProviderMode{SPECIAL, SHUFFLE, false, BLOCK_PARTY});
+        }
+};
+
 
 std::shared_ptr<SongProvider> ProviderRepository::get_shuffle_provider(std::optional<int> initialSongId) {
     return std::make_shared<ShuffleProvider>(collection, initialSongId);
@@ -255,4 +350,12 @@ std::shared_ptr<SongProvider> ProviderRepository::get_location_provider(int loca
 
 std::shared_ptr<SongProvider> ProviderRepository::get_single_song_provider(int songId) {
     return std::make_shared<SingleSongProvider>(collection, songId);
+}
+
+std::shared_ptr<SongProvider> ProviderRepository::get_double_shot_provider(int previousSongId) {
+    return std::make_shared<DoubleShotProvider>(collection, previousSongId);
+}
+
+std::shared_ptr<SongProvider> ProviderRepository::get_block_party_provider(int previousSongId) {
+    return std::make_shared<BlockPartyProvider>(collection, previousSongId);
 }

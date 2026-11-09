@@ -203,6 +203,25 @@ void AudioPlayer::request_toggle_selection_strategy() {
     }
 }
 
+void AudioPlayer::request_double_shot() {
+    std::lock_guard lock{setupTeardownMutex};
+    auto oldMode = provider->get_play_mode();
+    if (oldMode.lockType != SPECIAL || oldMode.lockItem.id != DOUBLE_SHOT.id) {
+        provider = providerRepository.get_double_shot_provider(currentSong.song.id);
+        controller->react_to_mode_change(provider->get_play_mode());
+    }
+}
+
+void AudioPlayer::request_block_party() {
+    std::lock_guard lock{setupTeardownMutex};
+    auto oldMode = provider->get_play_mode();
+    if (oldMode.lockType != SPECIAL || oldMode.lockItem.id != BLOCK_PARTY.id) {
+        provider = providerRepository.get_block_party_provider(currentSong.song.id);
+        controller->react_to_mode_change(provider->get_play_mode());
+    }
+}
+
+
 void AudioPlayer::request_band(int bandId) {
     std::lock_guard lock{setupTeardownMutex};
     if (currentSong.bandInfo.band.id != bandId) {
@@ -271,6 +290,15 @@ void AudioPlayer::request_year(int yearId) {
     } else if (currentMode != YEAR) {
         provider = providerRepository.get_year_provider(yearId);
         provider->advance();
+        controller->react_to_mode_change(provider->get_play_mode());
+    }
+}
+
+void AudioPlayer::request_full_shuffle() {
+    std::lock_guard lock{setupTeardownMutex};
+    auto oldMode = provider->get_play_mode();
+    if (oldMode.lockType != FULL || oldMode.strategy != SHUFFLE) {
+        provider = providerRepository.get_shuffle_provider();
         controller->react_to_mode_change(provider->get_play_mode());
     }
 }

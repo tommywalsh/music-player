@@ -95,14 +95,15 @@ class MusicDatabase : public Database {
 
         DBSong get_song(int songId);
         DBSong get_random_song_from_entire_database();
+        std::vector<DBSong> get_random_songs_from_entire_database(int maxSongCount);
 
         DBSong get_random_song_for_band(int bandId);
+        std::vector<DBSong> get_random_songs_for_band(int bandId, int maxSongCount);
         std::vector<DBSong> get_ordered_songs_for_band(int bandId);
         std::vector<DBSong> get_loose_songs_for_band(int bandId);
 
         DBSong get_random_song_for_album(int albumId);
         std::vector<DBSong> get_ordered_songs_for_album(int albumId);
-
 
         DBSong get_random_song_for_year(int yearId);
         DBSong get_random_song_for_location(int locationId);

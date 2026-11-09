@@ -206,6 +206,14 @@ SongInfo MusicCollection::get_random_song() {
     return dbToInfo(impl->db, dbSong, impl->lonelyLocations);
 }
 
+std::vector<SongInfo> MusicCollection::get_random_songs(int maxSongCount) {
+    std::vector<SongInfo> songs;
+    for (auto s: impl->db->get_random_songs_from_entire_database(maxSongCount)) {
+        songs.push_back(dbToInfo(impl->db, s, impl->lonelyLocations));
+    }
+    return songs;
+}
+
 
 SongInfo MusicCollection::get_random_song_for_band(int bandId) {
     return dbToInfo(impl->db, impl->db->get_random_song_for_band(bandId), impl->lonelyLocations);
@@ -221,6 +229,14 @@ SongInfo MusicCollection::get_random_song_for_year(int year) {
 
 SongInfo MusicCollection::get_random_song_for_location(int locationId) {
     return dbToInfo(impl->db, impl->db->get_random_song_for_location(locationId), impl->lonelyLocations);
+}
+
+std::vector<SongInfo> MusicCollection::get_random_songs_for_band(int bandId, int maxSongCount) {
+    std::vector<SongInfo> songs;
+    for (auto s: impl->db->get_random_songs_for_band(bandId, maxSongCount)) {
+        songs.push_back(dbToInfo(impl->db, s, impl->lonelyLocations));
+    }
+    return songs;
 }
 
 std::vector<SongInfo> MusicCollection::get_ordered_songs_for_album(int albumId) {
@@ -304,4 +320,9 @@ std::vector<PropValue> MusicCollection::get_bands_with_prefix(const UnicodeStrin
         bands.push_back({b.id, b.name});
     }
     return bands;
+}
+
+PropValue MusicCollection::get_random_band() {
+    auto dbBand = impl->db->get_random_band();
+    return PropValue(dbBand.id, dbBand.name);
 }

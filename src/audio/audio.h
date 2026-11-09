@@ -25,7 +25,8 @@ enum SelectionSource {
     ALBUM,
     YEAR,
     SONG,
-    LOCATION
+    LOCATION,
+    SPECIAL
 };
 
 // Are we picking songs at random, or are we going "in order" (whatever that might mean)
@@ -35,6 +36,10 @@ enum SelectionStrategy {
 };
 
 const PropValue FULL_COLLECTION{FULL_COLLECTION_ID, "Full Collection"_us};
+
+const PropValue DOUBLE_SHOT{2, "Double-Shot Weekend"_us};
+const PropValue BLOCK_PARTY{5, "Block Party Weekend"_us};
+
 
 // When the provider changes, we announce the new settings using this structure
 struct ProviderMode {
@@ -89,19 +94,25 @@ class AudioController {
         // API that may be safely called from other threads
         class API {
             public:
-                virtual void toggle_selection_strategy() = 0;
+
 
                 virtual void play_band(int bandId) = 0;
                 virtual void play_album(int albumId) = 0;
                 virtual void play_song(int albumId) = 0;
                 virtual void play_year(int yearId) = 0;
                 virtual void play_location(int locationId) = 0;
+                virtual void play_full_shuffle() = 0;
 
                 virtual void toggle_band_lock() = 0;
                 virtual void toggle_album_lock() = 0;
                 virtual void toggle_song_lock() = 0;
                 virtual void toggle_year_lock() = 0;
                 virtual void toggle_location_lock() = 0;
+
+                virtual void toggle_selection_strategy() = 0;
+
+                virtual void enter_double_shot() = 0;
+                virtual void enter_block_party() = 0;
 
                 virtual void end_main_loop() = 0;
                 virtual void toggle_play_pause() = 0;

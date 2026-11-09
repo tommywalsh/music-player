@@ -1,6 +1,7 @@
 #include "Window.h"
 
 #include "Group.h"
+#include "ui/Label.h"
 
 ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::API> api, std::shared_ptr<MusicCollection> collection):
       TWindow(r, "Controls", wnNoNumber), TWindowInit(&newFrame) {
@@ -24,6 +25,12 @@ ControlWindow::ControlWindow(const TRect& r, std::shared_ptr<AudioController::AP
     albumGroup->growMode = gfGrowHiX;
     propertyGroups.push_back(albumGroup);
     insert(albumGroup);
+
+    auto specialModeGroup = new SpecialModeGroup(TRect(3, 10, w-3, 11), collection);
+    specialModeGroup->growMode = gfGrowHiX;
+    specialModeGroup->hide();
+    propertyGroups.push_back(specialModeGroup);
+    insert(specialModeGroup);
 
     auto yearGroup = new YearGroup(TRect(3, 12, w-3, 0), collection);
     yearGroup->growMode = gfGrowHiX;
@@ -53,6 +60,13 @@ void ControlWindow::onModeChange(const ProviderMode& mode) {
         pg->onModeChange(mode);
     }
     controlGroup->onModeChange(mode);
+    /*
+    if (mode.lockType == SPECIAL) {
+        specialLabel->setText(mode.lockItem.text);
+        specialLabel->show();
+    } else {
+        specialLabel->hide();
+        }*/
 }
 
 void ControlWindow::onIsPlayingChange(bool isPlaying) {

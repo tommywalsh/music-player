@@ -1,11 +1,6 @@
-- Add specialty modes (double shot and block party)
-
 - Give explorer some scroll bars?
 
 - Investigate making focused items look just a little bit different than selected
-
-- Maybe introduce a pure virtual interface for handling song/mode/playing changes?
-   - All UI components implement them, and message just gets sent everywhere?
 
 - Investigate adding dbus signals when reacting to announcements
 

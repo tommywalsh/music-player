@@ -43,8 +43,8 @@ class MusicDatabaseImpl {
         AlbumsForBandQuery albumsForBandQuery;
 
         SongQuery songQuery;
-        RandomSongQuery randomSongQuery;
-        RandomSongForBandQuery randomSongForBandQuery;
+        RandomSongsQuery randomSongsQuery;
+        RandomSongsForBandQuery randomSongsForBandQuery;
         RandomSongForAlbumQuery randomSongForAlbumQuery;
         RandomSongForYearQuery randomSongForYearQuery;
         RandomSongForLocationQuery randomSongForLocationQuery;
@@ -78,8 +78,8 @@ class MusicDatabaseImpl {
             allQueries.push_back(&albumsForBandQuery);
 
             allQueries.push_back(&songQuery);
-            allQueries.push_back(&randomSongQuery);
-            allQueries.push_back(&randomSongForBandQuery);
+            allQueries.push_back(&randomSongsQuery);
+            allQueries.push_back(&randomSongsForBandQuery);
             allQueries.push_back(&randomSongForAlbumQuery);
             allQueries.push_back(&randomSongForYearQuery);
             allQueries.push_back(&randomSongForLocationQuery);
@@ -167,12 +167,22 @@ DBSong MusicDatabase::get_song(int songId) {
 }
 
 DBSong MusicDatabase::get_random_song_from_entire_database() {
-    return impl->randomSongQuery.run()[0];
+    return impl->randomSongsQuery.run(1)[0];
 }
 
-DBSong MusicDatabase::get_random_song_for_band(int bandId) {
-    return impl->randomSongForBandQuery.run(bandId)[0];
+std::vector<DBSong> MusicDatabase::get_random_songs_from_entire_database(int maxSongCount) {
+    return impl->randomSongsQuery.run(maxSongCount);
 }
+
+
+DBSong MusicDatabase::get_random_song_for_band(int bandId) {
+    return impl->randomSongsForBandQuery.run(bandId, 1)[0];
+}
+
+std::vector<DBSong> MusicDatabase::get_random_songs_for_band(int bandId, int maxSongCount) {
+    return impl->randomSongsForBandQuery.run(bandId, maxSongCount);
+}
+
 
 std::vector<DBSong> MusicDatabase::get_loose_songs_for_band(int bandId) {
     return impl->looseSongsForBandQuery.run(bandId);

@@ -185,6 +185,18 @@ void UIApplication::handleEvent( TEvent& event )
                 api->play_location(event.message.infoLong);
                 break;
 
+            case cmFullShuffleRequest:
+                api->play_full_shuffle();
+                break;
+
+            case cmDoubleShotRequest:
+                api->enter_double_shot();
+                break;
+
+            case cmBlockPartyRequest:
+                api->enter_block_party();
+                break;
+
             case cmToggleSongLock:
                 api->toggle_song_lock();
                 break;
@@ -227,14 +239,16 @@ TMenuBar* UIApplication::initMenuBar(TRect r)
 
     r.b.y = r.a.y+1;
 
-    return new TMenuBar( r,
+    return new TMenuBar(r,
       *new TSubMenu("~S~ystem", kbAltS) +
         *new TMenuItem("E~x~it", cmQuit, cmQuit, hcNoContext, "Alt-X") +
       *new TSubMenu("~P~layback", kbAltP) +
         *new TMenuItem("~P~lay/Pause", cmPlayPause, cmPlayPause, hcNoContext, "") +
         *new TMenuItem("~N~ext Song", cmNextSong, cmNextSong, hcNoContext, "") +
       *new TSubMenu("~M~usic", kbAltP) +
-        *new TMenuItem("E~x~plore", cmExplore, cmExplore, hcNoContext, "")
+        *new TMenuItem("E~x~plore", cmExplore, cmExplore, hcNoContext, "") +
+        *new TMenuItem("~D~ouble Shot", cmDoubleShotRequest, cmDoubleShotRequest, hcNoContext, "") +
+        *new TMenuItem("~B~lock Party", cmBlockPartyRequest, cmBlockPartyRequest, hcNoContext, "")
     );
 }
 

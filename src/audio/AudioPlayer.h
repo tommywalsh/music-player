@@ -57,6 +57,7 @@ class AudioPlayer {
         void request_album(int albumId);
         void request_song(int songId);
         void request_year(int yearId);
+        void request_full_shuffle();
 
         void request_toggle_band_lock();
         void request_toggle_album_lock();
@@ -70,6 +71,8 @@ class AudioPlayer {
         void request_restart_song();
         void request_restart_selection();
         void request_toggle_selection_strategy();
+        void request_double_shot();
+        void request_block_party();
 
         // These methods may not be called directly by other threads, although they may be called
         // indirectly via a "request" function.

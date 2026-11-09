@@ -3,6 +3,7 @@
 #include "Appearance.h"
 #include "Basics.h"
 #include "Commands.h"
+#include "audio/audio.h"
 
 #include <cassert>
 
@@ -272,7 +273,6 @@ void BandGroup::onModeChange(const ProviderMode& mode) {
 }
 
 
-// Can be latized?
 std::vector<PropValue> pv(const std::vector<SongInfo>& svs) {
     std::vector<PropValue> values;
     for (auto sv: svs) {
@@ -295,6 +295,25 @@ void SongGroup::onSongChange(const SongInfo& song) {
 
 void SongGroup::onModeChange(const ProviderMode& mode) {
     setLocked(mode.lockType == SONG);
+}
+
+
+SpecialModeGroup::SpecialModeGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection):
+    PropertyGroup(bounds, collection, cmFullShuffleRequest, cmDoNothing)
+    {
+        setPotentialValues(std::vector<PropValue>());
+        enableLocking(true);
+        setLocked(true);
+    }
+
+
+void SpecialModeGroup::onModeChange(const ProviderMode& mode) {
+    if (mode.lockType == SPECIAL) {
+        setValue(mode.lockItem);
+        show();
+    } else {
+        hide();
+    }
 }
 
 

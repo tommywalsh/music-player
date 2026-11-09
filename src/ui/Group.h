@@ -130,3 +130,11 @@ class SongGroup: public PropertyGroup {
         void onSongChange(const SongInfo& song) override;
         void onModeChange(const ProviderMode& mode) override;
 };
+
+class SpecialModeGroup: public PropertyGroup {
+    public:
+        SpecialModeGroup(const TRect& bounds, std::shared_ptr<MusicCollection> collection);
+
+        void onSongChange(const SongInfo& song) override {}
+        void onModeChange(const ProviderMode& mode) override;
+};

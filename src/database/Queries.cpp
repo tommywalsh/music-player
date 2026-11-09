@@ -321,16 +321,16 @@ std::vector<DBSong> SongQuery::run(int locationId) {
     return run_query(make_params(locationId));
 }
 
-RandomSongQuery::RandomSongQuery(): SongQueryBase("ORDER BY random() LIMIT 1"_us) {}
+RandomSongsQuery::RandomSongsQuery(): SongQueryBase("ORDER BY random() LIMIT ?"_us) {}
 
-std::vector<DBSong> RandomSongQuery::run() {
-    return run_query(make_params());
+std::vector<DBSong> RandomSongsQuery::run(int maxBatchSize) {
+    return run_query(make_params(maxBatchSize));
 }
 
-RandomSongForBandQuery::RandomSongForBandQuery(): SongQueryBase("WHERE bandId = ? ORDER BY random() LIMIT 1"_us) {}
+RandomSongsForBandQuery::RandomSongsForBandQuery(): SongQueryBase("WHERE bandId = ? ORDER BY random() LIMIT ?"_us) {}
 
-std::vector<DBSong> RandomSongForBandQuery::run(int bandId) {
-    return run_query(make_params(bandId));
+std::vector<DBSong> RandomSongsForBandQuery::run(int bandId, int maxBatchSize) {
+    return run_query(make_params(bandId, maxBatchSize));
 }
 
 RandomSongForAlbumQuery::RandomSongForAlbumQuery(): SongQueryBase("WHERE albumId = ? ORDER BY random() LIMIT 1"_us) {}

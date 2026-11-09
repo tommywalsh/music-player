@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio/audio.h"
+#include "ui/Label.h"
 
 #define Uses_Rect
 #define Uses_TWindow
