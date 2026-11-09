@@ -1,13 +1,10 @@
 #pragma once
 
-#include "collection.h"
-#include "utils.h"
+#include "collection/collection.h"
+#include "utils/utils.h"
 
 #include <experimental/propagate_const>
 #include <memory>
-#include <string>
-#include <optional>
-#include <any>
 
 /*
  * Song playback is controlled by a "provider". The provider's job is to deliver a sequence of songs to the audio

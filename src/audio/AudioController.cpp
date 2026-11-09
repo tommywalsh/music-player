@@ -2,8 +2,8 @@
 #include "AudioController.h"
 #include "AudioPlayer.h"
 
-#include "utils.h"
-#include "collection.h"
+#include "collection/collection.h"
+#include "utils/utils.h"
 
 #include <memory>
 #include <thread>

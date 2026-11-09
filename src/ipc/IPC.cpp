@@ -1,7 +1,9 @@
 #include "ipc.h"
+
 #include "IPC_impl.h"
 #include "dbus.h"
-#include "utils.h"
+
+#include "utils/utils.h"
 
 namespace{
     const int IQUIT = 1;

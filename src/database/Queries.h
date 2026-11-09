@@ -1,7 +1,6 @@
 #pragma once
 
 #include "database.h"
-#include <set>
 
 class sqlite3;
 class sqlite3_stmt;

@@ -1,9 +1,8 @@
-#include "utils.h"
-#include "collection.h"
+#include "utils/utils.h"
+#include "collection/collection.h"
 
 #include "Explorer.h"
 
-#include "Appearance.h"
 #include "Basics.h"
 #include "Commands.h"
 

@@ -2,7 +2,8 @@
 
 #include "ipc.h"
 #include "dbus.h"
-#include "utils.h"
+
+#include "utils/utils.h"
 
 /**
  * This file gives IPC-specific implementation details. No code outside of the IPC directory should ever see this.

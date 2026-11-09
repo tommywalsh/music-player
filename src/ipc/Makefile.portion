@@ -1,3 +1,0 @@
-DEPS := utils audio
-INCLUDES := $(shell pkg-config --cflags gstreamer-1.0)
-LINK_OPTIONS := $(shell pkg-config --libs gio-2.0)

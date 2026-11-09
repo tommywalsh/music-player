@@ -1,5 +1,4 @@
 #include "database.h"
-#include "collection.h"
 
 #include "Queries.h"
 

@@ -1,8 +1,8 @@
-#include "audio.h"
-#include "collection.h"
-#include "ui.h"
-#include "ipc.h"
-#include "utils.h"
+#include "audio/audio.h"
+#include "collection/collection.h"
+#include "ui/ui.h"
+#include "ipc/ipc.h"
+#include "utils/utils.h"
 
 #include <thread>
 #include <cassert>

@@ -1,6 +1,8 @@
-#include "dbus.h"
 #include "ipc.h"
+
+#include "dbus.h"
 #include "IPC_impl.h"
+
 #include "gio/gio.h"
 
 #include <ostream>

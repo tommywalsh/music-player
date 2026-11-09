@@ -3,8 +3,8 @@
 #include <experimental/propagate_const>
 #include <memory>
 
-#include "audio.h"
-#include "collection.h"
+#include "audio/audio.h"
+#include "collection/collection.h"
 
 
 class UIController {

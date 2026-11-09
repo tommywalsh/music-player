@@ -1,10 +1,9 @@
 #include "SongProvider.h"
 #include "audio.h"
-#include "utils.h"
-#include "collection.h"
+#include "collection/collection.h"
+#include "utils/utils.h"
 
 #include <memory>
-#include <string>
 #include <vector>
 
 
@@ -39,7 +38,7 @@ class YearProvider: public SongProvider {
     PropValue year;
 
     public:
-        YearProvider(std::shared_ptr<MusicCollection> collection, int yearId, std::optional<int> startSongId): SongProvider(collection), year(year) {
+        YearProvider(std::shared_ptr<MusicCollection> collection, int yearId, std::optional<int> startSongId): SongProvider(collection) {
             year = collection->get_year(yearId);
             if (startSongId) {
                 currentSong = collection->get_song(*startSongId);

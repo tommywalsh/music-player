@@ -1,5 +1,5 @@
 #include "database.h"
-#include "utils.h"
+#include "utils/utils.h"
 
 #include "Queries.h"
 #include "sqlite3.h"

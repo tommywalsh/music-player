@@ -1,10 +1,9 @@
 #pragma once
 
-#include "collection.h"
-#include "audio.h"
+#include "collection/collection.h"
+#include "audio/audio.h"
 
 #include "Button.h"
-#include "Commands.h"
 #include "Icon.h"
 #include "Label.h"
 

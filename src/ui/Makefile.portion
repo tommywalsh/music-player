@@ -1,4 +1,0 @@
-DEPS := audio utils collection
-INCLUDES := -I 3p/tvision/include
-SYSTEM_LIBS := ncurses
-LINK_OPTIONS := 3p/tvision/lib/libtvision.a

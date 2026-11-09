@@ -1,2 +1,0 @@
-DEPS := utils
-SYSTEM_LIBS := sqlite3

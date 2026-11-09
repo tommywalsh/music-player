@@ -4,11 +4,8 @@
 
 - Investigate making focused items look just a little bit different than selected
 
-- Investigate using clang?
-
 - Maybe introduce a pure virtual interface for handling song/mode/playing changes?
    - All UI components implement them, and message just gets sent everywhere?
-
 
 - Investigate adding dbus signals when reacting to announcements
 
@@ -18,6 +15,4 @@
 
 - Break out player and UI to separate apps? (and then have other UI apps?)
 
-
 - Add database schema, or reference to it
-- Add min/max constraints to schema for year

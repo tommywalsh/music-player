@@ -4,27 +4,25 @@ Code is organized into several "modules". These are not C++ modules, just subdir
 
 There is also a small bit of application code, which glues together functionality from the various modules. Most of the work is done inside the modules.
 
-Each module is built into its own static library, and publishes an "api header" (which contains all the stuff that other modules might want to use).
+Each module is built separately, and provides a "public header". The public header has the same name as the directory (e.g. "database/database.h"), and it contains all the stuff that other modules might want to use.
 
 ### Adding a new module
 
-- Create a new subdirectory to contain the new module's code
-- Create an `api.h` file. This is the "export header" which is published for use by other modules.
-- Create a `Makefile.portion` file, which should contain any special build rules for this particular module. See other modules for examples
-- Add your new module name to the list in the top-level Makefile
+- Create a new subdirectory to contain the new module's code (e.g. "mymodule")
+- Create a public header (e.g. "mymodule/mymodule.h"). This is where you put any declarations that other modules might want to use
+- Create a new `CMakeLists.txt` in your subdirectory. In here you list all of your module's source files, and provide any rules specific to your module. See the other modules for examples.
+- Add your new subdirectory to `src/CMakeLists.txt` alongside the others.
 
 ## Build Process
 
-The top-level Makefile handles building all of the modules and the app.
+Under most circumstations, you would build like this: `cd build && make`
 
-It uses the "include/remake" strategy whereby the Makefile generates a file that is included as part of itself.
+Cmake is used to generate all of the files used by `make` to do this build. There are `CMakeLists.txt` files at all levels of the `src` tree, plus also at the top-level.
 
-The `genmodules.sh` script uses `modmake.template` to generate some Makefile content for each module (depending on that module's `Makefile.portion`). All of these bits of contents are concatenated into
-`Makefile.modules`, which is included in the top-level `Makefile`. All of this should be completely transparent unless you need to change its behavior. If not, you just need to run `make` to build.
+The top-level one defines the build process for all of the code. **BUT WHATEVER YOU DO, DO NOT RUN `cmake` FROM THE TOP LEVEL!!!**
 
-### Why use Makefiles?
+Typically, the above-mentioned `make` command will be able to pick up any changes that might get made to any `CMakeLists.txt` files. However, sometimes you might need (or want) to re-run the CMake process to regenerate the build files. Do that like so: `cd build && CMAKE_EXPORT_COMPILE_COMMANDS=1 cmake ..`
 
-Make is pretty awful. But, it's not quite as awful as all of the other options.
 
 ## Modules
 

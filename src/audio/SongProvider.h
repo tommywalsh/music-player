@@ -1,11 +1,10 @@
 #pragma once
 
 #include "audio.h"
-#include "collection.h"
+#include "collection/collection.h"
 
 #include <optional>
 #include <memory>
-#include <map>
 
 class SongProvider {
     protected:

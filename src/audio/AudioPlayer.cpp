@@ -1,8 +1,11 @@
+#include "audio.h"
+#include "collection/collection.h"
+
 #include "AudioPlayer.h"
 #include "SongProvider.h"
-#include "audio.h"
-#include "collection.h"
+
 #include <gst/gst.h>
+
 #include <mutex>
 #include <atomic>
 #include <string>
@@ -127,7 +130,6 @@ void AudioPlayer::request_end_loop() {
 }
 
 void AudioPlayer::change_pipeline_state(GstState newState) {
-    std::lock_guard lock{setupTeardownMutex};
     if (streamerData->pipeline) {
         gst_element_set_state(streamerData->pipeline, newState);
     }
@@ -361,7 +363,6 @@ void AudioPlayer::request_toggle_play_pause() {
 }
 
 void AudioPlayer::load_and_advance_song() {
-    std::lock_guard lock{setupTeardownMutex};
     currentSong = provider->current_song();
     auto didAdvance = provider->advance();
     if(!didAdvance) {

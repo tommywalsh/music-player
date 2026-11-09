@@ -1,6 +1,6 @@
 #pragma once
 
-#include "collection.h"
+#include "collection/collection.h"
 
 #define Uses_Rect
 #define Uses_TWindow
