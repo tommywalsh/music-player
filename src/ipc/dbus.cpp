@@ -121,7 +121,7 @@ void* dbus_setup_loop(DBGateway* gateway) {
     data->loop = g_main_loop_new(nullptr, false);
 
     // Register an idle time function
-    g_idle_add(on_idle, gateway);
+    // g_idle_add(on_idle, gateway);
 
     return data;
 }
@@ -169,6 +169,7 @@ void* cb_loop_status(IPCControllerImpl* impl) {
      * "Loop status" is not a concept that really applies to this app.
      * This property says what happens when we get to the end of "the playlist", but this app doesn't use playlists.
      * The closest fit is probably "None".
+     * Note: this "loop" is referring to the playlist, not to the main glib thread loop.
      */
     return g_variant_new("s", "None");
 }

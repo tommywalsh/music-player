@@ -1,3 +1,4 @@
+#include "main.h"
 #include "audio/audio.h"
 #include "collection/collection.h"
 #include "ui/ui.h"
@@ -25,8 +26,8 @@ std::filesystem::path get_and_verify_db_file(int argc, char** argv) {
     return dbFile;
 }
 
-int main(int argc, char** argv) {
 
+int main(int argc, char** argv) {
     auto dbFile = get_and_verify_db_file(argc, argv);
 
     std::shared_ptr<MusicCollection> collection = std::make_shared<MusicCollection>(dbFile);
@@ -38,7 +39,7 @@ int main(int argc, char** argv) {
     AudioController audioController;
     std::shared_ptr<AudioController::API> audioApi = audioController.get_api();
 
-    UIController uiController(audioApi);
+    UIController* uiController = GLOBAL_CONFIG->createUI(audioApi);
 
     IPCController ipcController(audioApi);
     std::shared_ptr<IPCController::API> ipcApi = ipcController.get_api();
@@ -46,7 +47,11 @@ int main(int argc, char** argv) {
 
     // Start each of our main threads
     std::thread audioThread {[&] {audioController.main_loop(collection);}};
-    std::thread uiThread {[&] {uiController.main_loop(collection);}};
+
+    std::thread* uiThread = nullptr;
+    if (uiController) {
+        uiThread = new std::thread([&] {uiController->main_loop(collection);});
+    }
     std::thread ipcThread {[&] {ipcController.main_loop();}};
 
     // Wait until some thread decides to quit the app
@@ -55,10 +60,14 @@ int main(int argc, char** argv) {
     // Tell all of the threads to exit...
     audioApi->end_main_loop();
     ipcApi->end_main_loop();
-    uiController.end_main_loop();
+    if (uiController) {
+        uiController->end_main_loop();
+    }
 
     // ...and then wait for them to do so.
     ipcThread.join();
     audioThread.join();
-    uiThread.join();
+    if (uiThread) {
+        uiThread->join();
+    }
 }
