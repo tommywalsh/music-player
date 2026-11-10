@@ -1,8 +1,13 @@
+#include "audio/audio.h"
+#include "utils/utils.h"
+
 #include "ipc.h"
 
 #include "dbus.h"
+#include "Serialize.h"
 #include "IPC_impl.h"
 
+#include "glib.h"
 #include "gio/gio.h"
 
 #include <ostream>
@@ -15,18 +20,12 @@ std::string get_bus_xml(const DBBus dbBus) {
     return os.str();
 }
 
-gboolean on_idle(gpointer userdata) {
-    auto gateway = static_cast<DBGateway*>(userdata);
-    gateway->impl->process_requests();
-    return true;
-}
-
 UnicodeString us(const gchar* gstring) {
     return UnicodeString::from_utf8_char(gstring);
 }
 /*
  * This function is called whenever dbus wants us to run a method.
- * Its job is to find the correct method defintion, and dispatch to the associated callback
+ * Its job is to find the correct method definition, and dispatch to the associated callback
  */
 void handle_method_call(GDBusConnection* connection, const gchar* sender,
     const gchar* object_path, const gchar* interface_name, const gchar* method_name,
@@ -38,6 +37,7 @@ void handle_method_call(GDBusConnection* connection, const gchar* sender,
         if (interface.name == us(interface_name)) {
             auto methodData = interface.get_method_with_name(us(method_name));
             methodData.callback(gateway->impl);
+            g_dbus_method_invocation_return_value(invocation, nullptr);
         }
     }
 }
@@ -120,9 +120,6 @@ void* dbus_setup_loop(DBGateway* gateway) {
     // Get the main loop ready
     data->loop = g_main_loop_new(nullptr, false);
 
-    // Register an idle time function
-    // g_idle_add(on_idle, gateway);
-
     return data;
 }
 
@@ -151,6 +148,58 @@ void cb_quit(IPCControllerImpl*) {
     global_quit();
 }
 
+void cb_next(IPCControllerImpl* impl) {
+    impl->audioApi->next_song();
+}
+
+void cb_restart_song(IPCControllerImpl* impl) {
+    impl->audioApi->restart_current_song();
+}
+
+void cb_restart_selection(IPCControllerImpl* impl) {
+    impl->audioApi->restart_selection();
+}
+
+
+
+void cb_toggle_band(IPCControllerImpl* impl) {
+    impl->audioApi->toggle_band_lock();
+}
+
+void cb_toggle_album(IPCControllerImpl* impl) {
+    impl->audioApi->toggle_album_lock();
+}
+
+void cb_toggle_song(IPCControllerImpl* impl) {
+    impl->audioApi->toggle_song_lock();
+}
+
+void cb_toggle_year(IPCControllerImpl* impl) {
+    impl->audioApi->toggle_year_lock();
+}
+
+void cb_toggle_location(IPCControllerImpl* impl) {
+    impl->audioApi->toggle_location_lock();
+}
+
+void cb_toggle_strategy(IPCControllerImpl* impl) {
+    impl->audioApi->toggle_selection_strategy();
+}
+
+
+void cb_double_shot(IPCControllerImpl* impl) {
+    impl->audioApi->enter_double_shot();
+}
+
+void cb_block_party(IPCControllerImpl* impl) {
+    impl->audioApi->enter_block_party();
+}
+
+void cb_full_shuffle(IPCControllerImpl* impl) {
+    impl->audioApi->play_full_shuffle();
+}
+
+
 // Used for when we are required to implement a method, but we don't want to actually do anything when the method is called.
 void cb_noop(IPCControllerImpl*) {
 }
@@ -158,6 +207,12 @@ void cb_noop(IPCControllerImpl*) {
 void* cb_is_playing(IPCControllerImpl* impl) {
     return g_variant_new("b", impl->audioApi->get_status().isPlaying);
 }
+
+void* cb_audio_status(IPCControllerImpl* impl) {
+    return serialize_audio_status(impl->audioApi->get_status());
+}
+
+
 
 void* cb_playback_status(IPCControllerImpl* impl) {
     bool playing = impl->audioApi->get_status().isPlaying;
@@ -169,7 +224,7 @@ void* cb_loop_status(IPCControllerImpl* impl) {
      * "Loop status" is not a concept that really applies to this app.
      * This property says what happens when we get to the end of "the playlist", but this app doesn't use playlists.
      * The closest fit is probably "None".
-     * Note: this "loop" is referring to the playlist, not to the main glib thread loop.
+     * Note: this "loop" is referring to looping over a playlist. Nothing to do with the glib thread's main loop.
      */
     return g_variant_new("s", "None");
 }
@@ -185,8 +240,6 @@ void* cb_position(IPCControllerImpl*) {
     const uint64_t position = 0;
     return g_variant_new("x", position);
 }
-
-
 
 // Used for boolean constant properties
 void* cb_false(IPCControllerImpl* impl) {
@@ -240,11 +293,31 @@ void dbus_cleanup_loop(void* loopData) {
 
 
 DBGateway get_standard_dbus_config(IPCControllerImpl* impl) {
-    DBMethodData pp{"PlayPause"_us, cb_toggle_play_pause};
     DBMethodData quit{"Quit"_us, cb_quit};
-    DBPropertyData isPlaying{"IsPlaying"_us, cb_is_playing, "b"_us};
+    DBMethodData next{"Next"_us, cb_next};
+    DBMethodData pp{"PlayPause"_us, cb_toggle_play_pause};
+    DBMethodData play{"Play"_us, cb_play};
+    DBMethodData pause{"Pause"_us, cb_pause};
+    DBMethodData stop{"Stop"_us, cb_pause};
+    DBMethodData previous{"Previous"_us, cb_restart_song};
+    DBMethodData restart{"RestartSelection"_us, cb_restart_selection};
+    DBMethodData toggle_band{"ToggleBandLock"_us, cb_toggle_band};
+    DBMethodData toggle_album{"ToggleAlbumLock"_us, cb_toggle_album};
+    DBMethodData toggle_song{"ToggleSongLock"_us, cb_toggle_song};
+    DBMethodData toggle_year{"ToggleYearLock"_us, cb_toggle_year};
+    DBMethodData toggle_location{"ToggleLocationLock"_us, cb_toggle_location};
+    DBMethodData toggle_strategy{"ToggleShuffleSequential"_us, cb_toggle_strategy};
+    DBMethodData double_shot{"EnterDoubleShot"_us, cb_double_shot};
+    DBMethodData block_party{"EnterBlockParty"_us, cb_block_party};
+    DBMethodData full_shuffle{"EnterFullShuffle"_us, cb_full_shuffle};
+    DBPropertyData audioStatus{"Status"_us, cb_audio_status, AUDIO_STATUS_TYPESPEC};
 
-    DBInterface customIface{"su.thepeople.mcotp.player"_us, {isPlaying}, {pp, quit}};
+    DBInterface customIface{"su.thepeople.mcotp.player"_us, {audioStatus}, {
+        quit,
+        pp, play, pause, stop, previous, next, restart,
+        toggle_band, toggle_album, toggle_song, toggle_year, toggle_location, toggle_strategy,
+        double_shot, block_party, full_shuffle
+    }};
     DBObject customObject{"/player"_us, {customIface}};
     DBBus customBus{"su.thepeople.mcotp.player"_us, customObject};
 
@@ -263,11 +336,6 @@ DBGateway get_standard_dbus_config(IPCControllerImpl* impl) {
         {canQuit, fullscreen, canSetFullscreen, canRaise, hasTracklist, identity, desktopEntry, supportedUriSchemes, supportedMimeTypes},
         {raise, quit}};
 
-    DBMethodData next{"Next"_us, cb_noop};
-    DBMethodData previous{"Previous"_us, cb_noop};
-    DBMethodData pause{"Pause"_us, cb_pause};
-    DBMethodData stop{"Stop"_us, cb_noop};
-    DBMethodData play{"Play"_us, cb_play};
     DBMethodData seek{"Seek"_us, cb_noop, {"x"_us}};
     DBMethodData setPosition{"SetPosition"_us, cb_noop, {"o"_us, "x"_us}};
     DBMethodData openUri{"OpenUri"_us, cb_noop, {"s"_us}};
@@ -281,7 +349,7 @@ DBGateway get_standard_dbus_config(IPCControllerImpl* impl) {
     DBPropertyData minRate{"MinimumRate"_us, cb_rate, "d"_us};
     DBPropertyData maxRate{"MaximumRate"_us, cb_rate, "d"_us};
     DBPropertyData canGoNext{"CanGoNext"_us, cb_true, "b"_us};
-    DBPropertyData canGoPrevious{"CanGoPrevious"_us, cb_false, "b"_us};
+    DBPropertyData canGoPrevious{"CanGoPrevious"_us, cb_true, "b"_us};
     DBPropertyData canPlay{"CanPlay"_us, cb_true, "b"_us};
     DBPropertyData canPause{"CanPause"_us, cb_true, "b"_us};
     DBPropertyData canSeek{"CanSeek"_us, cb_false, "b"_us};

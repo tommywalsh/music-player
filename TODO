@@ -2,11 +2,17 @@
 
 - Investigate making focused items look just a little bit different than selected
 
+- DBUS improvements
+  DONE Implement entire MPRIS interface
+   DONE Implement toggling Audio API  [whatever does not need collection IDs]
+   DONE Why do methods appear to never return?
+  - Implement getters
+  - Implement collection API (or a subset of?)
+  - Implement request Audio API
+  - Send announcements over DBUS when status changes
+
 - Investigate adding dbus signals when reacting to announcements
 
-- Fix 100% CPU usage of dbus loop
-  - The problem has to do with the idle functionality. If we remove the idle function, the CPU goes to 0% usage.
-  - We likely need to send a message to glib itself somehow. Need to investigate how this works.
 
 - Show song playback amount (as bar)?
 - Allow reset to beginning of current song? current scope?

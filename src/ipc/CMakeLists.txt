@@ -3,6 +3,7 @@ add_library("ipc"
     OBJECT
     dbus.cpp
     IPC.cpp
+    Serialize.cpp
 )
 
 target_link_libraries("ipc"

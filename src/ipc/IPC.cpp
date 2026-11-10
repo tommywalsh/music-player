@@ -4,14 +4,26 @@
 #include "dbus.h"
 
 #include "utils/utils.h"
+#include <mutex>
 
-namespace{
-    const int IQUIT = 1;
+void ApiImpl::set_controller(IPCControllerImpl* controller) {
+    std::lock_guard lock{setupTeardownMutex};
+    this->controller = controller;
+}
+
+void ApiImpl::clear_controller() {
+    std::lock_guard lock{setupTeardownMutex};
+    this->controller = nullptr;
 }
 
 
 void ApiImpl::end_main_loop() {
-    queue->push(GenericMessage(IQUIT));
+    std::lock_guard lock{setupTeardownMutex};
+    log() << "Maybe ending main loop" << std::endl;
+    if (controller) {
+        log() << "Ending main loop" << std::endl;
+        controller->end_main_loop();
+    }
 }
 
 
@@ -28,12 +40,14 @@ void ApiImpl::on_play_state_change(bool isPlaying) {
 
 IPCControllerImpl::IPCControllerImpl(std::shared_ptr<AudioController::API> audioApi):
     audioApi(audioApi),
-    queue(std::make_shared<ConcurrentQueue>()),
+    ipcApi(std::make_shared<ApiImpl>()),
     session(get_standard_dbus_config(this))
-    {}
+    {
+        ipcApi->set_controller(this);
+    }
 
 std::shared_ptr<ApiImpl> IPCControllerImpl::get_api() {
-    return std::make_shared<ApiImpl>(queue);
+    return ipcApi;
 }
 
 
@@ -41,19 +55,13 @@ void IPCControllerImpl::main_loop() {
     auto listener = get_api();
     audioApi->register_announcer(listener);
     session.run();
+    ipcApi->clear_controller();
     audioApi->unregister_announcer(listener);
 }
 
 
-void IPCControllerImpl::process_requests() {
-    GenericMessage command{0};
-    while(queue->try_pop(command)) {
-        switch(command.type) {
-            case IQUIT:
-                session.request_stop();
-                break;
-        }
-    }
+void IPCControllerImpl::end_main_loop() {
+    session.request_stop();
 }
 
 
