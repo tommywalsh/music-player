@@ -263,7 +263,7 @@ std::vector<SongInfo> MusicCollection::get_loose_songs_for_band(int bandId) {
     return songs;
 }
 
-std::vector<PropValue> MusicCollection::get_albums_for_band(int bandId) {
+std::vector<PropValue> MusicCollection::get_ordered_albums_for_band(int bandId) {
     std::vector<PropValue> albums;
     for (auto dbAlbum : impl->db->get_albums_for_band(bandId)) {
         albums.push_back(PropValue(dbAlbum.id, dbAlbum.name));
@@ -312,6 +312,22 @@ std::vector<PropValue> MusicCollection::get_years_for_band(int bandId) {
 
 std::vector<UnicodeString> MusicCollection::get_band_prefixes() {
     return impl->db->get_band_prefixes();
+}
+
+std::vector<PropValue> MusicCollection::get_all_bands() {
+    std::vector<PropValue> bands;
+    for (auto b: impl->db->get_all_bands()) {
+        bands.push_back({b.id, b.name});
+    }
+    return bands;
+}
+
+std::vector<PropValue> MusicCollection::get_bands_for_location(int locationId) {
+    std::vector<PropValue> bands;
+    for (auto b: impl->db->get_bands_for_location(locationId)) {
+        bands.push_back({b.id, b.name});
+    }
+    return bands;
 }
 
 std::vector<PropValue> MusicCollection::get_bands_with_prefix(const UnicodeString& prefix) {

@@ -87,6 +87,8 @@ class MusicDatabase : public Database {
         DBBand get_band(int bandId);
         DBBand get_random_band();
         std::vector<UnicodeString> get_band_prefixes();
+        std::vector<DBBand> get_all_bands();
+        std::vector<DBBand> get_bands_for_location(int locationId);
         std::vector<DBBand> get_bands_with_prefix(const UnicodeString& prefix);
 
         DBAlbum get_album(int albumId);

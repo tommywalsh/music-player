@@ -34,6 +34,8 @@ class MusicDatabaseImpl {
         VersionQuery versionQuery;
 
         BandQuery bandQuery;
+        AllBandQuery allBandQuery;
+        LocationBandQuery locationBandQuery;
         RandomBandQuery randomBandQuery;
         BandPrefixQuery bandPrefixQuery;
         BandWithPrefixQuery bandWithPrefixQuery;
@@ -69,6 +71,8 @@ class MusicDatabaseImpl {
             allQueries.push_back(&versionQuery);
 
             allQueries.push_back(&bandQuery);
+            allQueries.push_back(&allBandQuery);
+            allQueries.push_back(&locationBandQuery);
             allQueries.push_back(&randomBandQuery);
             allQueries.push_back(&bandPrefixQuery);
             allQueries.push_back(&bandWithPrefixQuery);
@@ -139,6 +143,14 @@ DBBand MusicDatabase::get_band(int bandId) {
 
 std::vector<UnicodeString> MusicDatabase::get_band_prefixes() {
     return impl->bandPrefixQuery.run();
+}
+
+std::vector<DBBand> MusicDatabase::get_all_bands() {
+    return impl->allBandQuery.run();
+}
+
+std::vector<DBBand> MusicDatabase::get_bands_for_location(int locationId) {
+    return impl->locationBandQuery.run(locationId);
 }
 
 std::vector<DBBand> MusicDatabase::get_bands_with_prefix(const UnicodeString& prefix) {

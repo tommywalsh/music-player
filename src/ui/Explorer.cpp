@@ -115,7 +115,7 @@ std::vector<NavigableItem> BreadcrumbViewer::getChildren(const NavigableItem& pa
         }
     } else if (parent.type == BAND) {
         kids.push_back({BAND_PLAYER, {parent.value.id, "< "_us + parent.value.text + " >"_us}});
-        for (auto a: collection->get_albums_for_band(parent.value.id)) {
+        for (auto a: collection->get_ordered_albums_for_band(parent.value.id)) {
             kids.push_back({ALBUM, a});
         }
         for (auto s: collection->get_loose_songs_for_band(parent.value.id)) {

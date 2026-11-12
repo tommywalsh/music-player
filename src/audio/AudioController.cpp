@@ -125,6 +125,7 @@ class AcApiImpl : public AudioController::API {
         }
 
         void toggle_play_pause() {
+            log() << "Going to play/pause" << std::endl;
             queue->push(GenericMessage(TOGGLE_PLAY_PAUSE));
         }
 

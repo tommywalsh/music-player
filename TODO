@@ -6,12 +6,15 @@
   DONE Implement entire MPRIS interface
    DONE Implement toggling Audio API  [whatever does not need collection IDs]
    DONE Why do methods appear to never return?
-  - Implement getters
+   DONE Implement getters
+
   - Implement collection API (or a subset of?)
   - Implement request Audio API
   - Send announcements over DBUS when status changes
-
-- Investigate adding dbus signals when reacting to announcements
+    It's IMPOSSIBLE to find examples of how to do this.
+      - Start with https://aleksander.es/data/GNOMEASIA2014%20-%20Introduction%20to%20DBus.pdf
+      - Maybe run that code generator and then examine the generated code?
+      - What a mess!
 
 
 - Show song playback amount (as bar)?

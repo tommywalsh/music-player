@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<node name="/" xmlns:doc="http://www.freedesktop.org/dbus/1.0/doc.dtd">
+  <interface name="su.thepeople.mcotp.MusicPlayer">
+
+    <!-- Fully-formed playmode commands -->
+    <method name="PlayBand">
+      <arg name="band_id" type="x" direction="in" />
+    </method>
+    <method name="PlayAlbum">
+      <arg name="album_id" type="x" direction="in" />
+    </method>
+    <method name="PlaySong">
+      <arg name="song_id" type="x" direction="in" />
+    </method>
+    <method name="PlayYear">
+      <arg name="year_id" type="x" direction="in" />
+    </method>
+    <method name="PlayLocation">
+      <arg name="location_id" type="x" direction="in" />
+    </method>
+
+    <method name="PlayFullShuffle" />
+    <method name="PlayDoubleShot" />
+    <method name="PlayBlockParty" />
+    <!-- Context-dependent playmode commands -->
+    <method name="ToggleBandLock" />
+    <method name="ToggleAlbumLock" />
+    <method name="ToggleSongLock" />
+    <method name="ToggleYearLock" />
+    <method name="ToggleLocationLock" />
+
+    <!-- Playmode modifications -->
+    <method name="ToggleSelectionStrategy" />
+
+
+    <!-- Player commands -->
+    <method name="NextSong" />
+    <method name="TogglePlayPause" />
+    <method name="RestartCurrentSong" />
+    <method name="RestartSelection" />
+
+    <!-- Properties -->
+    <property name="CurrentSongInfo" type="a(sv)" access="read" />
+    <property name="CurrentPlayMode" type="a(sv)" access="read" />
+    <property name="CurrentPlaybackStatus" type="a(sv)" access="read" />
+
+
+    <!-- Signals -->
+    <signal name="SongChange" >
+      <arg name="songInfo" type="a(sv)" />
+    </signal>
+    <signal name="PlayModeChange" >
+      <arg name="playMode" type="a(sv)" />
+    </signal>
+    <signal name="PlaybackStatusChange" >
+      <arg name="playbackStatus" type="a(sv)" />
+    </signal>
+  </interface>
+
+  <interface name="su.thepeople.mcotp.Collection">
+      <method name="GetAllBands">
+        <arg name="bands" type="a(xs)" direction="out" />
+      </method>
+      <method name="GetBandsForLocation">
+        <arg name="locationId" type="x" direction="in" />
+        <arg name="bands" type="a(xs)" direction="out" />
+      </method>
+      <method name="GetLooseSongsForBand">
+        <arg name="bandId" type="x" direction="in" />
+        <arg name="looseSongs" type="aa(sv)" direction="out" />
+      </method>
+      <method name="GetAlbumsForBand">
+        <arg name="bandId" type="x" direction="in" />
+        <arg name="albums" type="a(xs)" direction="out" />
+      </method>
+      <method name="GetSongsForAlbum">
+        <arg name="albumId" type="x" direction="in" />
+        <arg name="songs" type="aa(sv)" direction="out" />
+      </method>
+      <method name="GetAllYears">
+        <arg name="years" type="a(xs)" direction="out" />
+      </method>
+      <method name="GetRootLocations">
+        <arg name="locations" type="a(xs)" direction="out" />
+      </method>
+      <method name="GetChildLocations">
+        <arg name="parentId" type="x" direction="in" />
+        <arg name="locations" type="a(xs)" direction="out" />
+      </method>
+
+  </interface>
+
+</node>

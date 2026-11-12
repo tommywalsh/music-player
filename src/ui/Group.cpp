@@ -250,7 +250,7 @@ void AlbumGroup::onSongChange(const SongInfo& song) {
     } else {
         setValue(std::nullopt);
     }
-    setPotentialValues(collection->get_albums_for_band(song.bandInfo.band.id));
+    setPotentialValues(collection->get_ordered_albums_for_band(song.bandInfo.band.id));
 }
 
 void AlbumGroup::onModeChange(const ProviderMode& mode) {

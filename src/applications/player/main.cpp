@@ -2,7 +2,7 @@
 #include "audio/audio.h"
 #include "collection/collection.h"
 #include "ui/ui.h"
-#include "ipc/ipc.h"
+#include "dbus/server/server.h"
 #include "utils/utils.h"
 
 #include <thread>
@@ -41,9 +41,7 @@ int main(int argc, char** argv) {
 
     UIController* uiController = GLOBAL_CONFIG->createUI(audioApi);
 
-    IPCController ipcController(audioApi);
-    std::shared_ptr<IPCController::API> ipcApi = ipcController.get_api();
-
+    DBusServer dbusServer(audioApi, collection);
 
     // Start each of our main threads
     std::thread audioThread {[&] {audioController.main_loop(collection);}};
@@ -52,14 +50,14 @@ int main(int argc, char** argv) {
     if (uiController) {
         uiThread = new std::thread([&] {uiController->main_loop(collection);});
     }
-    std::thread ipcThread {[&] {ipcController.main_loop();}};
+    std::thread ipcThread {[&] {dbusServer.run_main_loop();}};
 
     // Wait until some thread decides to quit the app
     wait_for_global_quit();
 
     // Tell all of the threads to exit...
     audioApi->end_main_loop();
-    ipcApi->end_main_loop();
+    dbusServer.request_end_main_loop();
     if (uiController) {
         uiController->end_main_loop();
     }

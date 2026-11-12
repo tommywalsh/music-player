@@ -30,7 +30,7 @@ This app (currently) has these components:
  - audio: Handles choosing, playing, and sequencing songs
  - collection: Acts as a searchable datastore for finding/retreiving songs
  - database: Thin layer around a MCOTP-compliant database
- - ipc: Handles communication with the rest of the system, in order to control/monitor this app from elsewhere (e.g. keyboard's "play" button)
+ - dbus: Handles communication with the rest of the system, in order to control/monitor this app from elsewhere (e.g. keyboard's "play" button)
  - ui: A 90s-style text GUI
  - utils: Handy functions/classes generally usable by any other module
 

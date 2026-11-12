@@ -133,6 +133,19 @@ class RandomBandQuery : public BandQueryBase {
         std::vector<DBBand> run();
 };
 
+// Get a list of all Bands
+class AllBandQuery : public BandQueryBase {
+    public:
+        AllBandQuery();
+        std::vector<DBBand> run();
+};
+
+class LocationBandQuery: public BandQueryBase {
+    public:
+        LocationBandQuery();
+        std::vector<DBBand> run(int locationId);
+};
+
 // Get a list of Bands whose sortnames begin with the given prefix
 class BandWithPrefixQuery : public BandQueryBase {
     public:

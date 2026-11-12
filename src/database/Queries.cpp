@@ -246,6 +246,19 @@ std::vector<DBBand> BandQuery::run(int bandId) {
     return run_query(make_params(bandId));
 }
 
+AllBandQuery::AllBandQuery(): BandQueryBase(""_us) {}
+
+std::vector<DBBand> AllBandQuery::run() {
+    return run_query(make_params());
+}
+
+LocationBandQuery::LocationBandQuery(): BandQueryBase("WHERE id IN (SELECT bandId FROM BandLocation WHERE locationId = ?)"_us) {}
+
+std::vector<DBBand> LocationBandQuery::run(int locationId) {
+    return run_query(make_params(locationId));
+}
+
+
 RandomBandQuery::RandomBandQuery(): BandQueryBase("ORDER BY random()"_us) {}
 
 std::vector<DBBand> RandomBandQuery::run() {
