@@ -80,11 +80,19 @@
       <method name="GetAllYears">
         <arg name="years" type="a(xs)" direction="out" />
       </method>
+      <method name="GetYearsForBand">
+        <arg name="bandId" type="x" direction="in" />
+        <arg name="years" type="a(xs)" direction="out" />
+      </method>
       <method name="GetRootLocations">
         <arg name="locations" type="a(xs)" direction="out" />
       </method>
       <method name="GetChildLocations">
         <arg name="parentId" type="x" direction="in" />
+        <arg name="locations" type="a(xs)" direction="out" />
+      </method>
+      <method name="GetLocationsForBand">
+        <arg name="bandId" type="x" direction="in" />
         <arg name="locations" type="a(xs)" direction="out" />
       </method>
 

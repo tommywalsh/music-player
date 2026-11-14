@@ -25,6 +25,7 @@ struct AlbumSongInfo {
     std::optional<int> trackNumber;
     AlbumSongInfo(PropValue album, int trackNumber): album(album), trackNumber(trackNumber) {}
     AlbumSongInfo(int id, const UnicodeString& name, int trackNumber): album(PropValue(id, name)), trackNumber(trackNumber) {}
+    AlbumSongInfo(int id, const UnicodeString& name): album(PropValue(id, name)) {}
 };
 
 struct BandInfo {
@@ -111,10 +112,9 @@ class AudioListener {
 class AudioApi {
     public:
 
-
         virtual void play_band(int bandId) = 0;
         virtual void play_album(int albumId) = 0;
-        virtual void play_song(int albumId) = 0;
+        virtual void play_song(int songId) = 0;
         virtual void play_year(int yearId) = 0;
         virtual void play_location(int locationId) = 0;
         virtual void play_full_shuffle() = 0;
@@ -161,7 +161,6 @@ class CollectionApi {
         virtual std::vector<PropValue> get_root_locations() = 0;
         virtual std::vector<PropValue> get_child_locations(int parentId) = 0;
         virtual std::vector<PropValue> get_locations_for_band(int bandId) = 0;
-
 };
 
 
@@ -171,6 +170,7 @@ const PropValue BLOCK_PARTY{5, "Block Party Weekend"_us};
 
 
 class Backend : public Component {
-    virtual std::shared_ptr<AudioApi> audio_api() = 0;
-    virtual std::shared_ptr<CollectionApi> collection_api() = 0;
+    public:
+        virtual std::shared_ptr<AudioApi> audio_api() = 0;
+        virtual std::shared_ptr<CollectionApi> collection_api() = 0;
 };

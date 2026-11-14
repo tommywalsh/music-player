@@ -7,7 +7,6 @@ add_executable(music-player
 target_link_libraries(music-player
     active
     dbus_server
-    dbus_shared
     frontend_turbo
     utils
 )
@@ -18,7 +17,17 @@ add_executable("music-server"
 )
 target_link_libraries("music-server"
     active
-    "dbus_server"
-    "dbus_shared"
-    "utils"
+    dbus_server
+    utils
+)
+
+add_executable(music-client
+    main.cpp
+    client.cpp
+)
+
+target_link_libraries(music-client
+    dbus_client
+    frontend_turbo
+    utils
 )
