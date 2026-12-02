@@ -4,3 +4,6 @@ music-player*
 runlog.txt
 .gdb_history
 generated
+.idea
+__pycache__
+venv

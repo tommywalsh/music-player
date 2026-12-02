@@ -100,8 +100,8 @@ void on_mpris_name_acquired(GDBusConnection* cx, const gchar* name, gpointer use
         media_player2_player_set_shuffle(mp, status.providerMode.strategy == SHUFFLE);
     }
 
-    g_dbus_interface_skeleton_export(G_DBUS_INTERFACE_SKELETON(impl->mprisBase), cx, "/org/mpris/MediaPlayer/Mcotp", nullptr);
-    g_dbus_interface_skeleton_export(G_DBUS_INTERFACE_SKELETON(impl->mprisPlayer), cx, "/org/mpris/MediaPlayer/Mcotp", nullptr);
+    g_dbus_interface_skeleton_export(G_DBUS_INTERFACE_SKELETON(impl->mprisBase), cx, "/org/mpris/MediaPlayer2", nullptr);
+    g_dbus_interface_skeleton_export(G_DBUS_INTERFACE_SKELETON(impl->mprisPlayer), cx, "/org/mpris/MediaPlayer2", nullptr);
 
 }
 

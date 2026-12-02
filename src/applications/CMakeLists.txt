@@ -1,21 +1,21 @@
 
-add_executable(music-player
+add_executable(music-player-standalone
     main.cpp
     desktop.cpp
 )
 
-target_link_libraries(music-player
+target_link_libraries(music-player-standalone
     active
     dbus_server
     frontend_turbo
     utils
 )
 
-add_executable("music-server"
+add_executable(music-server
     main.cpp
     server.cpp
 )
-target_link_libraries("music-server"
+target_link_libraries(music-server
     active
     dbus_server
     utils
